@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chunking lab</title>
+<meta name="claude:search" content="An interactive chunking playground for Retrieval-Augmented Generation (RAG). Pick one of five ways to split a sample leave policy, move the sliders, tap a piece to see the record a vector database stores, then ask a question and compare what each way finds. Includes the code in plain Python and in LangChain. Looks like a document marked with highlighter pens on white, with a yellow header.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131210);--ink:light-dark(#17150f,#f2efe6);--soft:light-dark(#5c584c,#b3ad9d);--line:light-dark(#d9d5c8,#3b382f);--panel:light-dark(#f6f4ec,#1e1c18);--field:light-dark(#ffe14d,#e6c62f);--hot:light-dark(#c8003f,#ff7d9f);
+--t0:light-dark(#fff09a,#5b4e0c);--t1:light-dark(#c4f1c4,#1d4d2c);--t2:light-dark(#ffd0de,#642640);--t3:light-dark(#c6e5ff,#1d4567);--ov:light-dark(#ffb057,#a35a0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px;line-height:1.3}
+p{margin:0;max-width:68ch}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+header{background:var(--field);color:#17150f;padding-bottom:0!important}
+header p{margin-block:12px 22px;max-width:none}header p span{display:block;max-width:68ch}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button{border:0;background:#17150f1c;padding:10px 16px;font-weight:600;border-radius:8px 8px 0 0;flex:1 1 auto}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.how{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px clamp(24px,4vw,56px);align-items:start}
+.how p+p{margin-top:8px}.soft{color:var(--soft)}
+.knobs{display:grid;gap:12px}.knobs label{display:grid;grid-template-columns:1fr auto;gap:0 12px;font-weight:500}
+.knobs output{font-weight:600;font-variant-numeric:tabular-nums}.knobs input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--hot)}
+.stats{margin:22px auto 14px;font-size:17px}.stats b{font-family:"Space Grotesk",sans-serif;font-size:24px}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin-bottom:6px}
+.plain{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;font-weight:500}
+.bar span{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.plain:hover{border-color:var(--ink)}
+.doc{height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;background:var(--bg)}
+textarea.doc{width:100%;display:block;resize:vertical}
+.doc mark{color:inherit;cursor:pointer;padding:3px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.c0{background:var(--t0)}.c1{background:var(--t1)}.c2{background:var(--t2)}.c3{background:var(--t3)}
+.doc mark.two{background:var(--ov)}
+.doc mark.on{box-shadow:0 2px 0 var(--ink),0 -2px 0 var(--ink)}
+.doc mark.par{box-shadow:0 2px 0 var(--soft)}
+.doc sup{font:600 12px/1 Inter,sans-serif;background:var(--ink);color:var(--bg);border-radius:4px;padding:2px 5px;margin-right:4px;vertical-align:2px;white-space:nowrap}
+.strip{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;max-height:150px;overflow:auto;padding:3px}
+.strip button{border:2px solid transparent;border-radius:6px;padding:0 6px;min-width:44px;flex-basis:0;font-weight:600;color:var(--ink)}
+.strip button[aria-pressed=true]{border-color:var(--ink)}
+pre{margin:0;overflow-x:auto;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace}
+.rec{background:var(--panel);border-radius:10px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
+.rec i,.code i{font-style:normal;color:var(--hot)}.code u{text-decoration:none;color:var(--soft)}.code b{font-weight:600}
+.note{font-size:15px;color:var(--soft);margin-top:10px}
+.gaps{margin:0 auto 20px}.plot{position:relative;display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--ink);margin-top:10px}
+.plot div{flex:1;background:var(--line)}.plot div.cut{background:var(--hot)}.plot div.size{background:var(--ov)}
+.plot hr{position:absolute;inset-inline:0;margin:0;border:0;border-top:2px dashed var(--ink)}
+.lib{margin-top:14px;border-bottom:2px solid var(--ink)}.lib button{flex:0 1 200px;background:var(--panel)}.lib button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.diff{margin-top:16px;padding:16px;border-radius:10px;background:var(--t0)}.diff ul{margin:8px 0 0;padding-left:20px;max-width:72ch}.diff li+li{margin-top:6px}.diff p{margin-top:6px}
+details{border-top:1px solid var(--line);margin-top:20px}summary{cursor:pointer;padding:14px 0;font-weight:600;min-height:44px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:start;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+@media(min-width:601px){th:nth-child(1){width:104px}th:nth-child(3){width:150px}th:nth-child(4){width:26%}th:nth-child(5){width:84px}}
+.ask{background:var(--panel)}
+.ask form{display:flex;gap:8px;margin:16px auto 10px}.ask input{flex:1;height:48px;padding:0 14px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px}
+.go{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:0 20px;font-weight:600}
+.pre{display:flex;flex-wrap:wrap;gap:8px}
+.hits{margin-top:20px!important}.hit{display:grid;grid-template-columns:170px minmax(0,1fr) 190px;gap:8px 24px;padding:18px 0;border-top:1px solid var(--line)}
+.hit h3+span{font-size:14px;color:var(--soft)}.hit q{quotes:none;display:block;white-space:pre-wrap;padding:10px 12px;border-radius:8px;font-size:15px}
+.hit mark{background:none;color:inherit;font-weight:600;text-decoration:underline 2px;text-underline-offset:3px}
+.hit .out{font-size:15px}.hit .out b{display:block;font:600 22px/1.2 "Space Grotesk",sans-serif}.no{color:var(--hot);font-weight:600}.yes{font-weight:600}
+.hit small{display:block;font-size:14px;color:var(--soft);margin:0 0 4px}.hit q+small{margin-top:10px}.hit .big{background:var(--bg);border:1px solid var(--line);max-height:190px;overflow:auto}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:0;list-style:none;margin-block:20px}
+.steps li{border-top:3px solid var(--ink);padding-top:10px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.back{display:grid;gap:4px}.back div{padding:10px 12px;border-radius:8px;white-space:pre-wrap;font-size:15px}.back s{background:var(--ov);padding:2px 0}.back .off{background:none!important;border:1px dashed var(--line);color:var(--soft)}
+.code{background:var(--panel);border-radius:10px;padding:16px}
+.foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:20px!important}
+@media(max-width:820px){.how,.split,.foot{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.doc{height:400px;padding:14px}.hit{grid-template-columns:minmax(0,1fr)}.hit .out b{display:inline;font-size:18px}}
+@media(max-width:600px){.tabs button{flex:1 1 30%;padding:8px 10px;border-radius:8px}.tabs{padding-bottom:12px}.tabs button[aria-selected=true]{background:#17150f;color:#fff}.steps{grid-template-columns:minmax(0,1fr)}.plot{gap:2px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Chunking lab</h1>
+<p><span>In Retrieval-Augmented Generation (RAG), a document is cut into chunks before it is stored. Pick a way to cut this one, move the settings, and tap any piece to see what gets saved.</span></p>
+<div class="tabs" role="tablist" id="tabs" aria-label="Chunking strategy"></div>
+</header>
+
+<main>
+<section class="band" aria-live="off">
+<div class="how"><div><h2 id="name"></h2><p id="what" style="margin-top:10px"></p><p id="when" class="soft"></p><p id="over"></p></div><div class="knobs" id="knobs"></div></div>
+<p class="stats" id="stats"></p>
+<div class="gaps" id="gaps" hidden><h3>How far the meaning moves at each sentence break</h3><div class="plot" id="plot"></div><p class="note" id="plotnote"></p></div>
+<div class="split">
+<div><div class="bar"><h3>The document</h3><span><button class="plain" id="reset" hidden>Bring back the sample</button> <button class="plain" id="edit">Use your own text</button></span></div>
+<div class="doc" id="doc" tabindex="0" aria-label="Document with chunks marked"></div>
+<textarea class="doc" id="src" aria-label="Document text" hidden spellcheck="false"></textarea>
+<p class="note" id="docnote"></p></div>
+<div><div class="bar"><h3 id="rectitle"></h3><span><button class="plain" id="prev" aria-label="Previous chunk">Previous</button> <button class="plain" id="next" aria-label="Next chunk">Next</button></span></div>
+<div class="strip" id="strip"></div>
+<pre class="rec" id="rec" tabindex="0"></pre>
+<p class="note" id="recnote"></p></div>
+</div>
+<details id="alld"><summary id="allsum"></summary><table class="stack"><thead><tr><th>id</th><th>text</th><th>vector</th><th>metadata</th><th id="thp">parent_id</th></tr></thead><tbody id="all"></tbody></table></details>
+</section>
+
+<section class="band ask">
+<h2>Ask it a question</h2>
+<p style="margin-top:10px">The question becomes a vector too. Each strategy returns the chunk whose vector is closest, and that text goes to the Large Language Model (LLM) to write the answer.</p>
+<form id="form"><input id="q" aria-label="Your question" autocomplete="off"><button class="go">Search</button></form>
+<div class="pre" id="pre"></div>
+<div class="hits" id="hits"></div>
+</section>
+
+<section class="band">
+<h2>Putting split sections back together</h2>
+<p style="margin-top:10px">Structure based chunking can break a long section into parts. Nothing is lost, because each part remembers where it came from.</p>
+<ol class="steps">
+<li><h3>Split the oversized</h3><p>A section over the limit goes through the recursive splitter.</p></li>
+<li><h3>Merge the tiny</h3><p>A very short section joins the next one, so it is not stored alone.</p></li>
+<li><h3>Save the address</h3><p>Every part keeps its section, headings, part number and total in metadata.</p></li>
+<li><h3>Pull back at search</h3><p>When one part matches, fetch the others with the same section number, sort by part, and drop the words that overlap repeated.</p></li>
+</ol>
+<h3 id="backt"></h3><p class="soft" id="backn" style="margin:4px 0 12px"></p>
+<div class="seg" id="seg"></div><div class="back" id="back"></div>
+</section>
+
+<section class="band" style="border-top:1px solid var(--line)">
+<div class="bar"><h2>The code</h2><button class="plain" id="copyall">Copy the whole file</button></div>
+<div class="tabs lib" id="lib" role="group" aria-label="Code version"><button data-l="py" id="lib-py">Plain Python</button><button data-l="lc" id="lib-lc">LangChain</button></div>
+<p id="codenote" style="margin-top:14px"></p>
+<div class="seg" id="codetabs" style="margin-top:14px"></div>
+<pre class="code" id="code" tabindex="0"></pre>
+<div class="diff" id="diff" hidden><h3 id="difft"></h3><p id="diffr"></p><ul id="diffl"></ul></div>
+<div style="margin-top:10px"><button class="plain" id="copy">Copy this part</button> <button class="plain" id="copydoc">Copy the document it reads</button> <span id="copied" class="soft" role="status"></span></div>
+<div class="foot">
+<div><h3>What is real here</h3><p>The splitting, the vectors, the similarity scores and the search all run live in this page. The leave policy and its company are made up.</p></div>
+<div><h3>What is simplified</h3><p>Vectors average small word vectors from Global Vectors for Word Representation (GloVe), 100 numbers each. A production system uses a sentence embedding model with hundreds more, so its scores and its semantic cuts will differ.</p></div>
+<div><h3>Sizes in real projects</h3><p>This document is short, so chunks here are small. Around 500 tokens with 50 to 100 overlapping is a common start. Here one word or punctuation mark is one token; a model's own tokenizer also splits some words.</p></div>
+</div>
+</section>
+</main>
+<script id="core">
+// The same five functions as chunking.py, so the page can split any text live.
+const TOKEN = /[\p{L}\p{N}_]+|[^\p{L}\p{N}_\s]/gu;
+const tokenSpans = t => [...t.matchAll(TOKEN)].map(m => [m.index, m.index + m[0].length]);
+const count = t => (t.match(TOKEN) || []).length;
+// keep = characters of the match that stay with the piece before it (the full stop)
+const SEPS = [{re: /\n\s*\n/g, keep: 0}, {re: /[.!?]\s+/g, keep: 1}, {re: /\s+/g, keep: 0}];
+
+function splitSpan(doc, start, end, sep) {
+  const spans = []; let at = start;
+  for (const m of doc.slice(start, end).matchAll(sep.re)) {
+    spans.push([at, start + m.index + sep.keep]);
+    at = start + m.index + m[0].length;
+  }
+  spans.push([at, end]);
+  return spans.filter(([s, e]) => doc.slice(s, e).trim());
+}
+// Start each chunk earlier, so it repeats the end of the one before it.
+function addOverlap(doc, chunks, overlap) {
+  if (overlap < 1) return chunks;
+  const starts = chunks.map(c => c.start);
+  for (let i = 1; i < chunks.length; i++) {
+    const first = starts[i - 1], end = chunks[i - 1].end; let from = null;
+    for (const [s] of splitSpan(doc, first, end, SEPS[1]).reverse()) {
+      if (count(doc.slice(s, end)) > overlap) break;
+      from = s;
+    }
+    if (from === null) from = first + tokenSpans(doc.slice(first, end)).slice(-overlap)[0][0];
+    chunks[i].start = from;
+  }
+  return chunks;
+}
+function fixedSize(doc, size = 60, overlap = 12) {
+  const t = tokenSpans(doc), out = [];
+  for (let i = 0; i < t.length; i += size - overlap) {
+    const w = t.slice(i, i + size);
+    out.push({start: w[0][0], end: w[w.length - 1][1], meta: {}});
+    if (i + size >= t.length) break;
+  }
+  return out;
+}
+function recursive(doc, size = 80, overlap = 12, start = 0, end = doc.length) {
+  if (count(doc.slice(start, end)) <= size) return splitToFit(doc, size, start, end);
+  return addOverlap(doc, splitToFit(doc, size - overlap, start, end), overlap);
+}
+function splitToFit(doc, size, start, end, level = 0) {
+  const n = (s, e) => count(doc.slice(s, e));
+  if (n(start, end) <= size || level === SEPS.length)
+    return doc.slice(start, end).trim() ? [{start, end, meta: {}}] : [];
+  const out = []; let open = null;
+  for (let [s, e] of splitSpan(doc, start, end, SEPS[level])) {
+    if (open && n(open.start, e) <= size) { open.end = e; continue; }
+    if (open && n(s, e) > size && n(open.start, open.end) < 15) { s = open.start; open = null; }
+    if (open) { out.push(open); open = null; }
+    if (n(s, e) <= size) open = {start: s, end: e, meta: {}};
+    else out.push(...splitToFit(doc, size, s, e, level + 1));
+  }
+  if (open) out.push(open);
+  return out;
+}
+function sections(doc) {
+  const heads = [...doc.matchAll(/^#{1,6} +(.+)$/gm)], out = [];
+  const first = heads.length ? heads[0].index : doc.length;
+  if (doc.slice(0, first).trim()) out.push({start: 0, end: first, headings: ['Untitled']});
+  heads.forEach((h, i) => out.push({start: h.index, end: heads[i + 1]?.index ?? doc.length, headings: [h[1].trim()]}));
+  return out;
+}
+function structureBased(doc, max = 90, min = 25, overlap = 12) {
+  const merged = []; let waiting = null;
+  for (let sec of sections(doc)) {
+    if (waiting) { sec = {start: waiting.start, end: sec.end, headings: [...waiting.headings, ...sec.headings]}; waiting = null; }
+    if (count(doc.slice(sec.start, sec.end)) < min) waiting = sec; else merged.push(sec);
+  }
+  if (waiting && merged.length) {
+    const last = merged[merged.length - 1];
+    last.end = waiting.end; last.headings = [...last.headings, ...waiting.headings];
+  } else if (waiting) merged.push(waiting);
+  return merged.flatMap((sec, number) => {
+    const parts = recursive(doc, max, overlap, sec.start, sec.end);
+    return parts.map((p, i) => ({...p, meta: {section: number, headings: sec.headings, part: i + 1, parts: parts.length}}));
+  });
+}
+// Which parts to fetch around a hit, in order. seen = characters the part before already gave.
+function putBack(records, hit, how) {
+  const reach = {chunk: 0, neighbours: 1, section: records.length}[how], at = hit.metadata; let end = 0, text = '';
+  const parts = records.filter(r => r.metadata.section === at.section && Math.abs(r.metadata.part - at.part) <= reach).map(r => {
+    const repeated = end - r.metadata.start, seen = text ? Math.max(0, repeated) : 0;
+    text += !text || repeated > 0 ? r.text.slice(seen) : (repeated === -1 ? ' ' : '\n\n') + r.text;
+    end = r.metadata.end; return {r, seen};
+  });
+  return {parts, text};
+}
+function percentile(xs, p) {
+  const s = [...xs].sort((a, b) => a - b), k = (s.length - 1) * p / 100, f = Math.floor(k);
+  return s[f] + (k - f) * ((s[f + 1] ?? s[f]) - s[f]);
+}
+const dot = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += a[i] * b[i]; return t; };
+function semanticParts(doc, embed, pct = 50, max = 150) {
+  const sents = splitSpan(doc, 0, doc.length, SEPS[1]), n = sents.length;
+  if (n < 2) return {chunks: sents.map(([start, end]) => ({start, end, meta: {}})), gaps: [], limit: 0, sents, cuts: []};
+  const gaps = sents.slice(1).map((_, i) => 1 - dot(
+    embed(doc.slice(sents[Math.max(0, i - 1)][0], sents[i][1])),
+    embed(doc.slice(sents[i + 1][0], sents[Math.min(n - 1, i + 2)][1]))));
+  const limit = percentile(gaps, pct), chunks = [{start: sents[0][0], end: sents[0][1], meta: {}}], cuts = [];
+  sents.slice(1).forEach(([s, e], i) => {
+    const last = chunks[chunks.length - 1];
+    const shift = gaps[i] > limit && gaps[i] === Math.max(...gaps.slice(Math.max(0, i - 1), i + 2));
+    const big = count(doc.slice(last.start, e)) > max;
+    cuts.push(shift ? 'shift' : big ? 'size' : '');
+    if (shift || big) chunks.push({start: s, end: e, meta: {}}); else last.end = e;
+  });
+  return {chunks, gaps, limit, sents, cuts};
+}
+function parentChild(doc, childSize = 40, overlap = 8) {
+  const parents = sections(doc).map(s => ({start: s.start, end: s.end, meta: {headings: s.headings}}));
+  const children = parents.flatMap((p, number) => addOverlap(doc, splitSpan(doc, p.start, p.end, SEPS[1])
+    .flatMap(([s, e]) => splitToFit(doc, childSize - overlap, s, e, 1)), overlap)
+    .map(c => ({...c, parent: number, meta: {headings: p.meta.headings}})));
+  return {parents, children};
+}
+// Word vectors to one text vector: a weighted average, common words counting least.
+function makeEmbed(V) {
+  const D = V.dims, raw = atob(V.data), index = new Map(V.words.split(' ').map((w, i) => [w, i]));
+  const q = new Int8Array(raw.length); for (let i = 0; i < raw.length; i++) q[i] = raw.charCodeAt(i);
+  const wt = V.ranks.map(r => 1e-4 / (1e-4 + 0.1 / (r + 1))), mean = new Float64Array(D); let sum = 0;
+  V.ranks.forEach((r, i) => { if (r < 3000) { sum += wt[i]; for (let j = 0; j < D; j++) mean[j] += wt[i] * q[i * D + j]; } });
+  for (let j = 0; j < D; j++) mean[j] /= sum;
+  const cache = new Map();
+  return text => {
+    if (cache.has(text)) return cache.get(text);
+    const v = new Float64Array(D);
+    for (const w of text.toLowerCase().match(/[a-z]+/g) || []) {
+      const i = index.get(w); if (i === undefined) continue;
+      for (let j = 0; j < D; j++) v[j] += wt[i] * (q[i * D + j] - mean[j]);
+    }
+    const len = Math.hypot(...v); if (len) for (let j = 0; j < D; j++) v[j] /= len;
+    if (cache.size > 3000) cache.clear();
+    cache.set(text, v); return v;
+  };
+}
+
+</script>
+<script>
+{
+const SAMPLE = "# Leave policy, Marigold Textiles\n\nThis policy explains the paid leave that Marigold Textiles gives its employees. It applies from 1 January and replaces every earlier version. Read it before you plan time away, and ask Human Resources if anything is unclear.\n\n## Section 1: Annual leave\n\nEvery full-time employee earns 18 days of annual leave a year. Leave builds up at one and a half days a month from your joining date. You can carry forward up to 6 unused days into the next year. Days above that limit lapse on 31 December and are not paid out.\n\nAsk your manager at least two weeks before a planned holiday. Your manager will reply within three working days.\n\n## Section 2: Sick leave\n\nYou get 12 days of paid sick leave a year. Tell your manager before 10 in the morning on the first day you are ill. If you are ill for more than two days in a row, send a doctor's note when you return to work. Unused sick days do not carry forward. Hospital bills are handled by the company's medical insurance policy. To claim, send the insurer your bills, the discharge summary and the claim form within 30 days. The insurer pays approved claims straight into your bank account. Claims sent after 30 days need a letter from the insurance team.\n\n## Section 3: Public holidays\n\nThe company closes on 10 public holidays each year.\n\n## Section 4: Maternity and paternity leave\n\nMaternity leave is 26 weeks, and you must apply at least eight weeks before the expected date of birth. Up to eight of those weeks can be taken before the baby is born. Your full salary is paid through the whole period, and your job is held for you until you return.\n\nFor a third child, maternity leave is 12 weeks. A mother who adopts a baby younger than three months also gets 12 weeks, counted from the day the baby comes home.\n\nPaternity leave is 15 working days. Fathers can take it in one block or in two parts, and must use it within six months of the birth.\n\nAfter maternity leave you may work from home for up to three months if your role allows it. Agree the plan with your manager before you come back. The office in Hubballi has a nursery, and mothers can visit it four times a day until the child is 15 months old.\n\n## Section 5: How to apply\n\nOpen the staff portal, choose the type of leave and enter your dates. Your manager gets the request by email and approves or declines it there. You can cancel an approved request any time before the first day. For urgent leave, phone your manager first and fill in the request later.\n";
+const PY = "\"\"\"Five ways to chunk a document for Retrieval-Augmented Generation (RAG).\"\"\"\nimport re\nfrom dataclasses import dataclass, field\n\nimport numpy as np\n\n\n# --- shared ---\n@dataclass\nclass Chunk:\n    start: int                      # where the chunk begins in the document\n    end: int                        # where it stops\n    meta: dict = field(default_factory=dict)\n    parent: int | None = None       # only used by parent child\n\n\n# One word or one punctuation mark counts as one token.\n# For exact counts, use the tokenizer that belongs to your model.\nTOKEN = re.compile(r\"\\w+|[^\\w\\s]\")\n\n\ndef token_spans(text):\n    return [m.span() for m in TOKEN.finditer(text)]\n\n\ndef count(text):\n    return len(token_spans(text))\n\n\ndef split_span(doc, start, end, pattern):\n    \"\"\"Cut doc[start:end] at every match of pattern. Return (start, end) pairs.\"\"\"\n    spans, at = [], start\n    for m in re.finditer(pattern, doc[start:end]):\n        spans.append((at, start + m.start()))\n        at = start + m.end()\n    spans.append((at, end))\n    return [(s, e) for s, e in spans if doc[s:e].strip()]\n\n\nSENTENCE_END = r\"(?\u003c=[.!?])\\s+\"\n\n\ndef add_overlap(doc, chunks, overlap):\n    \"\"\"Start each chunk earlier, so it repeats the end of the one before it.\n\n    Repeats the last whole sentences that fit in `overlap` tokens.\n    If even one sentence is too long, repeats its last words instead.\n    \"\"\"\n    if overlap \u003c 1:\n        return chunks\n    starts = [c.start for c in chunks]\n    for before, chunk, first in zip(chunks, chunks[1:], starts):\n        repeat_from = None\n        for s, _ in reversed(split_span(doc, first, before.end, SENTENCE_END)):\n            if count(doc[s:before.end]) > overlap:\n                break\n            repeat_from = s\n        if repeat_from is None:\n            last_words = token_spans(doc[first:before.end])[-overlap:]\n            repeat_from = first + last_words[0][0]\n        chunk.start = repeat_from\n    return chunks\n\n\n# --- fixed ---\ndef fixed_size(doc, size=60, overlap=12):\n    \"\"\"Cut every `size` tokens. Each chunk repeats the last `overlap` tokens.\"\"\"\n    tokens = token_spans(doc)\n    chunks = []\n    for i in range(0, len(tokens), size - overlap):\n        window = tokens[i:i + size]\n        chunks.append(Chunk(window[0][0], window[-1][1]))\n        if i + size >= len(tokens):\n            break\n    return chunks\n\n\n# --- recursive ---\nSEPARATORS = [\n    r\"\\n\\s*\\n\",         # 1. blank line between paragraphs\n    SENTENCE_END,       # 2. end of a sentence\n    r\"\\s+\",             # 3. space between words\n]\n\n\ndef recursive(doc, size=80, overlap=12, start=0, end=None):\n    \"\"\"Split at natural breaks, then add overlap. `size` includes the overlap.\"\"\"\n    end = len(doc) if end is None else end\n    if count(doc[start:end]) \u003c= size:               # one chunk, nothing to repeat\n        return split_to_fit(doc, size, start, end)\n    chunks = split_to_fit(doc, size - overlap, start, end)\n    return add_overlap(doc, chunks, overlap)\n\n\ndef split_to_fit(doc, size, start, end, level=0):\n    \"\"\"Split at the biggest natural break that makes the pieces fit.\"\"\"\n    if count(doc[start:end]) \u003c= size or level == len(SEPARATORS):\n        return [Chunk(start, end)] if doc[start:end].strip() else []\n\n    chunks, open_chunk = [], None\n    for s, e in split_span(doc, start, end, SEPARATORS[level]):\n        if open_chunk and count(doc[open_chunk.start:e]) \u003c= size:\n            open_chunk.end = e                      # still fits, so keep filling\n            continue\n        if open_chunk and count(doc[s:e]) > size and count(doc[open_chunk.start:open_chunk.end]) \u003c 15:\n            s, open_chunk = open_chunk.start, None  # keep a lone heading with its text\n        if open_chunk:\n            chunks.append(open_chunk)\n            open_chunk = None\n        if count(doc[s:e]) \u003c= size:\n            open_chunk = Chunk(s, e)\n        else:                                       # too big, try a smaller break\n            chunks += split_to_fit(doc, size, s, e, level + 1)\n    if open_chunk:\n        chunks.append(open_chunk)\n    return chunks\n\n\n# --- structure ---\nHEADING = re.compile(r\"^#{1,6} +(.+)$\", re.MULTILINE)\n\n\ndef sections(doc):\n    \"\"\"One entry per heading: where it starts, where it ends, its title.\"\"\"\n    heads = list(HEADING.finditer(doc))\n    found = []\n    if not heads or doc[:heads[0].start()].strip():\n        first = heads[0].start() if heads else len(doc)\n        found.append({\"start\": 0, \"end\": first, \"headings\": [\"Untitled\"]})\n    for i, h in enumerate(heads):\n        end = heads[i + 1].start() if i + 1 \u003c len(heads) else len(doc)\n        found.append({\"start\": h.start(), \"end\": end, \"headings\": [h[1].strip()]})\n    return [s for s in found if doc[s[\"start\"]:s[\"end\"]].strip()]\n\n\ndef structure_based(doc, max_size=90, min_size=25, overlap=12):\n    \"\"\"Follow the headings. Merge tiny sections, split oversized ones.\n\n    Only the parts of a split section overlap. Two sections never do.\n    \"\"\"\n    merged, waiting = [], None\n    for sec in sections(doc):\n        if waiting:                                 # glue the tiny one on the front\n            sec = {\"start\": waiting[\"start\"], \"end\": sec[\"end\"],\n                   \"headings\": waiting[\"headings\"] + sec[\"headings\"]}\n            waiting = None\n        if count(doc[sec[\"start\"]:sec[\"end\"]]) \u003c min_size:\n            waiting = sec\n        else:\n            merged.append(sec)\n    if waiting and merged:                          # a tiny last section goes back\n        merged[-1][\"end\"] = waiting[\"end\"]\n        merged[-1][\"headings\"] += waiting[\"headings\"]\n    elif waiting:\n        merged.append(waiting)\n\n    chunks = []\n    for number, sec in enumerate(merged):\n        parts = recursive(doc, max_size, overlap, sec[\"start\"], sec[\"end\"])\n        for i, part in enumerate(parts, 1):\n            part.meta = {\"section\": number, \"headings\": sec[\"headings\"],\n                         \"part\": i, \"parts\": len(parts)}\n            chunks.append(part)\n    return chunks\n\n\ndef put_back(records, hit, how=\"section\"):\n    \"\"\"Join the parts around a hit, leaving out the text that overlap repeated.\"\"\"\n    reach = {\"chunk\": 0, \"neighbours\": 1, \"section\": len(records)}[how]\n    at = hit[\"metadata\"]\n    parts = [r for r in records if r[\"metadata\"][\"section\"] == at[\"section\"]\n             and abs(r[\"metadata\"][\"part\"] - at[\"part\"]) \u003c= reach]\n    text, end = \"\", 0\n    for r in sorted(parts, key=lambda r: r[\"metadata\"][\"part\"]):\n        repeated = end - r[\"metadata\"][\"start\"]     # characters we already have\n        if not text or repeated > 0:\n            text += r[\"text\"][max(0, repeated):]\n        else:\n            text += (\" \" if repeated == -1 else \"\\n\\n\") + r[\"text\"]\n        end = r[\"metadata\"][\"end\"]\n    return text\n\n\n# --- semantic ---\ndef semantic(doc, embed, percentile=50, max_size=150):\n    \"\"\"Start a new chunk where the meaning of the text shifts the most.\n\n    No overlap: the cut falls between topics, so there is little to carry over.\n    \"\"\"\n    sents = split_span(doc, 0, len(doc), SENTENCE_END)\n    if len(sents) \u003c 2:\n        return [Chunk(s, e) for s, e in sents]\n    gaps = meaning_gaps(doc, sents, embed)\n    limit = np.percentile(gaps, percentile)\n\n    chunks = [Chunk(*sents[0])]\n    for i, (s, e) in enumerate(sents[1:]):\n        around = gaps[max(0, i - 1):i + 2]\n        shift = gaps[i] > limit and gaps[i] == max(around)      # a peak, not a slope\n        too_big = count(doc[chunks[-1].start:e]) > max_size\n        if shift or too_big:\n            chunks.append(Chunk(s, e))\n        else:\n            chunks[-1].end = e\n    return chunks\n\n\ndef meaning_gaps(doc, sents, embed):\n    \"\"\"Compare the two sentences before each cut with the two after it.\"\"\"\n    n = len(sents)\n    before = embed([doc[sents[max(0, i - 1)][0]:sents[i][1]] for i in range(n - 1)])\n    after = embed([doc[sents[i][0]:sents[min(n - 1, i + 1)][1]] for i in range(1, n)])\n    return 1 - np.sum(before * after, axis=1)       # 0 = same meaning\n\n\n# --- parent ---\ndef parent_child(doc, child_size=40, overlap=8):\n    \"\"\"Small children to search, whole sections to hand over.\n\n    Children overlap a little. Parents do not, as they already are the context.\n    \"\"\"\n    parents = [Chunk(s[\"start\"], s[\"end\"], {\"headings\": s[\"headings\"]})\n               for s in sections(doc)]\n    children = []\n    for number, p in enumerate(parents):\n        found = []\n        for s, e in split_span(doc, p.start, p.end, SENTENCE_END):\n            found += split_to_fit(doc, child_size - overlap, s, e, level=1)\n        for child in add_overlap(doc, found, overlap):\n            child.parent = number\n            child.meta = {\"headings\": p.meta[\"headings\"]}\n            children.append(child)\n    return parents, children\n\n\n# --- store ---\ndef to_records(doc, chunks, embed, strategy, source=\"leave-policy.md\"):\n    \"\"\"What a vector database keeps for each chunk.\"\"\"\n    texts = [doc[c.start:c.end].strip() for c in chunks]\n    vectors = embed(texts)\n    records = []\n    for i, (c, text, vector) in enumerate(zip(chunks, texts, vectors)):\n        start = doc.index(text, c.start)            # skips blank space at the edge\n        record = {\n            \"id\": f\"{strategy}-{i}\",\n            \"text\": text,\n            \"vector\": vector,\n            \"metadata\": {\"source\": source, \"tokens\": count(text),\n                         \"start\": start, \"end\": start + len(text), **c.meta},\n        }\n        if c.parent is not None:\n            record[\"parent_id\"] = f\"parent-{c.parent}\"\n        records.append(record)\n    return records\n\n\ndef search(records, question, embed, top_k=3):\n    \"\"\"Cosine similarity. The vectors have length 1, so a dot product is enough.\"\"\"\n    q = embed([question])[0]\n    scored = [(float(np.dot(q, r[\"vector\"])), r) for r in records]\n    return sorted(scored, key=lambda pair: -pair[0])[:top_k]\n\n\n# --- real ---\ndef make_embedder(name=\"all-MiniLM-L6-v2\"):\n    \"\"\"A real sentence embedding model. pip install sentence-transformers\"\"\"\n    from sentence_transformers import SentenceTransformer\n    model = SentenceTransformer(name)\n    return lambda texts: model.encode(texts, normalize_embeddings=True)\n\n\ndef save_to_chroma(records, name=\"leave_policy\"):\n    \"\"\"A real vector database. pip install chromadb\"\"\"\n    import chromadb\n    collection = chromadb.Client().get_or_create_collection(\n        name, metadata={\"hnsw:space\": \"cosine\"})\n    metadatas = []\n    for r in records:                               # Chroma wants flat values\n        flat = {k: \" > \".join(v) if isinstance(v, list) else v\n                for k, v in r[\"metadata\"].items()}\n        if \"parent_id\" in r:\n            flat[\"parent_id\"] = r[\"parent_id\"]\n        metadatas.append(flat)\n    collection.upsert(\n        ids=[r[\"id\"] for r in records],\n        documents=[r[\"text\"] for r in records],\n        embeddings=[np.asarray(r[\"vector\"]).tolist() for r in records],\n        metadatas=metadatas,\n    )\n    return collection\n\n\n# --- main ---\nif __name__ == \"__main__\":\n    import sys\n    doc = open(sys.argv[1], encoding=\"utf-8\").read()\n    question = sys.argv[2] if len(sys.argv) > 2 else \"How many sick days do I get?\"\n    embed = make_embedder()\n    parents, children = parent_child(doc)\n    for name, chunks in {\n        \"fixed\": fixed_size(doc),\n        \"recursive\": recursive(doc),\n        \"structure\": structure_based(doc),\n        \"semantic\": semantic(doc, embed),\n        \"child\": children,\n    }.items():\n        records = to_records(doc, chunks, embed, name)\n        score, best = search(records, question, embed, top_k=1)[0]\n        print(f\"\\n{name}: {len(records)} chunks, best match {score:.2f}\\n{best['text']}\")\n";
+const LC = "\"\"\"Five ways to chunk a document with LangChain, for Retrieval-Augmented Generation (RAG).\n\nEvery block below is complete, with its own imports, so you can copy just one.\n\npip install \"langchain-text-splitters==1.2.0\" \"langchain-experimental==0.4.2\" \\\n    \"langchain-classic==1.1.0\" \"langchain-chroma==1.2.0\" \"langchain-huggingface==1.3.0\" \\\n    sentence-transformers tiktoken\n\"\"\"\n\n# --- fixed ---\nfrom pathlib import Path\nfrom langchain_text_splitters import TokenTextSplitter\n\ntext = Path(\"leave-policy.md\").read_text(encoding=\"utf-8\")\n\nsplitter = TokenTextSplitter(\n    encoding_name=\"cl100k_base\",    # the tokenizer that does the counting\n    chunk_size=60,\n    chunk_overlap=12,\n)\nfixed_chunks = splitter.create_documents([text], [{\"source\": \"leave-policy.md\"}])\n\nprint(\"fixed:\", len(fixed_chunks), \"chunks\")\nprint(fixed_chunks[1].page_content)\n\n# --- recursive ---\nfrom pathlib import Path\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\ntext = Path(\"leave-policy.md\").read_text(encoding=\"utf-8\")\n\nsplitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(\n    encoding_name=\"cl100k_base\",    # count tokens; the default counts characters\n    chunk_size=80,\n    chunk_overlap=20,               # repeats whole sentences, only if they fit in 20\n    # paragraph, then sentence, then word. The default list has no sentence step.\n    separators=[r\"\\n\\n\", r\"(?\u003c=[.!?])\\s+\", r\"\\s+\"],\n    is_separator_regex=True,\n)\nrecursive_chunks = splitter.create_documents([text], [{\"source\": \"leave-policy.md\"}])\n\nprint(\"recursive:\", len(recursive_chunks), \"chunks\")\nfor chunk in recursive_chunks[3:5]:         # the second repeats the end of the first\n    print(\"-\", chunk.page_content)\n\n# --- structure ---\nfrom pathlib import Path\nfrom langchain_text_splitters import (\n    MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter)\n\ntext = Path(\"leave-policy.md\").read_text(encoding=\"utf-8\")\n\n# 1. One document per heading. The heading is saved in the metadata.\nby_heading = MarkdownHeaderTextSplitter(\n    [(\"#\", \"title\"), (\"##\", \"section\")], strip_headers=False)\nsections = by_heading.split_text(text)\n\n# 2. Split the sections that are too long. Each part keeps its metadata.\n#    Overlap happens only inside a section, never between two of them.\n#    The heading splitter removes blank lines, so cut these at sentence ends.\nby_size = RecursiveCharacterTextSplitter.from_tiktoken_encoder(\n    encoding_name=\"cl100k_base\", chunk_size=90, chunk_overlap=25,\n    separators=[r\"(?\u003c=[.!?])\\s+\", r\"\\s+\"], is_separator_regex=True)\nstructure_chunks = by_size.split_documents(sections)\n\n# 3. Number the chunks yourself, so a split section can be put back in order.\nfor i, chunk in enumerate(structure_chunks):\n    chunk.metadata[\"order\"] = i\n\n\ndef whole_section(hit):\n    \"\"\"Join the parts of a section, leaving out the text that overlap repeated.\"\"\"\n    same = [c for c in structure_chunks\n            if c.metadata.get(\"section\") == hit.metadata.get(\"section\")]\n    text = \"\"\n    for part in sorted(same, key=lambda c: c.metadata[\"order\"]):\n        new = part.page_content\n        repeated = next((n for n in range(min(len(text), len(new)), 0, -1)\n                         if text.endswith(new[:n])), 0)\n        text += new[repeated:] if repeated else \"\\n\" + new\n    return text.strip()\n\n\nprint(\"structure:\", len(sections), \"sections,\", len(structure_chunks), \"chunks\")\nprint(whole_section(structure_chunks[-2]))\n\n# --- semantic ---\nfrom pathlib import Path\nfrom langchain_experimental.text_splitter import SemanticChunker\nfrom langchain_huggingface import HuggingFaceEmbeddings\n\ntext = Path(\"leave-policy.md\").read_text(encoding=\"utf-8\")\nembeddings = HuggingFaceEmbeddings(model=\"sentence-transformers/all-MiniLM-L6-v2\")\n\n# There is no overlap setting: the cuts fall between topics.\nsplitter = SemanticChunker(\n    embeddings,\n    breakpoint_threshold_type=\"percentile\",\n    breakpoint_threshold_amount=75,     # cut at the biggest 25% of shifts; default is 95\n)\nsemantic_chunks = splitter.create_documents([text], [{\"source\": \"leave-policy.md\"}])\n\nprint(\"semantic:\", len(semantic_chunks), \"chunks\")\nfor chunk in semantic_chunks:\n    print(\"-\", chunk.page_content[:60].replace(\"\\n\", \" \"))\n\n# --- parent ---\nfrom pathlib import Path\nfrom langchain_chroma import Chroma\nfrom langchain_classic.retrievers import ParentDocumentRetriever\nfrom langchain_core.stores import InMemoryStore\nfrom langchain_huggingface import HuggingFaceEmbeddings\nfrom langchain_text_splitters import (\n    MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter)\n\ntext = Path(\"leave-policy.md\").read_text(encoding=\"utf-8\")\nembeddings = HuggingFaceEmbeddings(model=\"sentence-transformers/all-MiniLM-L6-v2\")\n\nparents = MarkdownHeaderTextSplitter(\n    [(\"#\", \"title\"), (\"##\", \"section\")], strip_headers=False).split_text(text)\n\nretriever = ParentDocumentRetriever(\n    vectorstore=Chroma(\"children\", embeddings),     # children, with vectors\n    docstore=InMemoryStore(),                       # parents, looked up by id\n    # Children overlap a little. Parents do not, as they already are the context.\n    child_splitter=RecursiveCharacterTextSplitter.from_tiktoken_encoder(\n        encoding_name=\"cl100k_base\", chunk_size=40, chunk_overlap=20,\n        separators=[r\"(?\u003c=[.!?])\\s+\", r\"\\s+\"], is_separator_regex=True),\n    search_kwargs={\"k\": 1},                         # how many children to match\n)\nretriever.add_documents(parents)\n\nquestion = \"How many sick days do I get?\"\nchild = retriever.vectorstore.similarity_search(question, k=1)[0]\nparent = retriever.invoke(question)[0]\nprint(\"parent child, searched:\", child.page_content, child.metadata[\"doc_id\"])\nprint(\"parent child, returned:\", parent.page_content)\n\n# --- store ---\nfrom pathlib import Path\nfrom langchain_chroma import Chroma\nfrom langchain_huggingface import HuggingFaceEmbeddings\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\ntext = Path(\"leave-policy.md\").read_text(encoding=\"utf-8\")\nembeddings = HuggingFaceEmbeddings(model=\"sentence-transformers/all-MiniLM-L6-v2\")\n\n# Any list of chunks from the other blocks can go here.\nchunks = RecursiveCharacterTextSplitter.from_tiktoken_encoder(\n    encoding_name=\"cl100k_base\", chunk_size=80, chunk_overlap=20,\n).create_documents([text], [{\"source\": \"leave-policy.md\"}])\n\nstore = Chroma.from_documents(\n    chunks,\n    embeddings,                                     # turns each chunk into a vector\n    ids=[f\"leave-policy-{i}\" for i in range(len(chunks))],\n    collection_name=\"leave_policy\",\n    collection_configuration={\"hnsw\": {\"space\": \"cosine\"}},\n    # persist_directory=\"./chroma\",                 # add this to keep it on disk\n)\n\n# What one stored record looks like.\nrecord = store.get(ids=[\"leave-policy-1\"],\n                   include=[\"documents\", \"embeddings\", \"metadatas\"])\nprint(record[\"ids\"], record[\"documents\"], record[\"metadatas\"])\nprint(record[\"embeddings\"][0][:5], \"...\", len(record[\"embeddings\"][0]), \"numbers\")\n\n# Chroma returns a distance, so a smaller score is a closer match.\nfor doc, distance in store.similarity_search_with_score(\n        \"How many sick days do I get?\", k=2):\n    print(round(distance, 2), doc.page_content[:70].replace(\"\\n\", \" \"))\n";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const T = {
+  fixed: {tab: 'Fixed size', what: 'Count tokens and cut, whatever the sentence is doing. The orange overlap is stored twice, in both neighbours, so a sentence cut in half still appears more fully in one of them.', when: 'Use it for a quick first version, or for text with no clear paragraphs, such as raw logs.',
+    over: 'Overlap is needed here, because the cut can land in the middle of a sentence.',
+    k: [['size', 'Chunk size', 20, 150, 'tokens'], ['overlap', 'Overlap', 0, 70, 'tokens']]},
+  recursive: {tab: 'Recursive', what: 'Try the biggest natural break first. It cuts at blank lines, then at sentence ends only where a paragraph is too long, then between words as a last resort. Small neighbours are packed together until the chunk is full.', when: 'Use it as the default for ordinary prose.',
+    over: 'Overlap repeats the last whole sentences that fit, or the last words when one sentence is too long. To see it matter, set it to 0 and ask below when to apply for maternity leave.',
+    k: [['rsize', 'Largest chunk, overlap included', 20, 200, 'tokens'], ['roverlap', 'Overlap', 0, 70, 'tokens']]},
+  structure: {tab: 'Structure based', what: 'Follow the headings, so one section becomes one chunk. Sections over the limit are split again, and very short ones join the next section.', when: 'Use it for policies, manuals and contracts. For source code, the same idea gives one function per chunk.',
+    over: 'Overlap is used only between the parts of a split section. Two separate sections share nothing, because the heading already starts a new topic.',
+    k: [['max', 'Split sections over', 40, 250, 'tokens'], ['soverlap', 'Overlap inside a split section', 0, 70, 'tokens'], ['min', 'Merge sections under', 0, 60, 'tokens']]},
+  semantic: {tab: 'Semantic', what: 'Give every sentence a vector, compare the text on both sides of each sentence break, and cut where the meaning moves most. With the sample policy and the starting settings, it separates hospital claims from sick leave although no heading marks the change.', when: 'Use it for text that drifts between topics without headings, such as transcripts and long articles. It costs more, because every sentence is embedded.',
+    over: 'There is no overlap, on purpose. The cut lands where the topic changes, so there is little to carry over.',
+    k: [['pct', 'Ignore the smallest shifts', 0, 95, '%']]},
+  parent: {tab: 'Parent child', what: 'Store small children for searching and whole sections as parents for reading. A search matches one exact sentence, then hands over the full section around it.', when: 'Use it when questions are precise but the answer needs its surroundings.',
+    over: 'Children overlap a little, because they are what you search. Parents have none, because the parent is already the extra context.',
+    k: [['child', 'Largest child, overlap included', 12, 80, 'tokens'], ['coverlap', 'Overlap between children', 0, 40, 'tokens']]}
+};
+const KEYS = Object.keys(T);
+const PAIR = {size: 'overlap', rsize: 'roverlap', max: 'soverlap', child: 'coverlap'}; // an overlap is at most half its chunk
+const QS = [['How many sick days do I get?', '12 days of paid sick leave'], ['How long is paternity leave?', '15 working days'], ['When must I apply for maternity leave?', 'at least eight weeks before the expected date of birth'], ['How do I claim a hospital bill?', 'send the insurer your bills, the discharge summary and the claim form'], ['What do I do for urgent leave?', 'phone your manager first']];
+const start = {s: 'fixed', v: {size: 60, overlap: 12, rsize: 80, roverlap: 12, max: 90, soverlap: 12, min: 25, pct: 50, child: 40, coverlap: 8}, doc: SAMPLE, sel: 1, q: QS[0][0], put: 'chunk', code: 'strategy', lib: 'py', edit: false};
+let S = start, embed = null, failed = false, R = {}, SEM = null, PAR = [];
+
+function boot(saved) {
+  let kept = saved && saved.v ? saved : null;
+  if (!kept) try { kept = JSON.parse(localStorage.getItem('chunking-lab')); } catch {}
+  if (kept && kept.v) S = {...start, ...kept, v: {...start.v, ...kept.v}};
+  const h = location.hash.slice(1); if (T[h]) S.s = h;
+  if (!T[S.s]) S.s = 'fixed';
+  $('q').value = S.q; $('src').value = S.doc;
+  $('tabs').innerHTML = KEYS.map(k => `<button role="tab" id="tab-${k}" data-k="${k}">${T[k].tab}</button>`).join('');
+  $('pre').innerHTML = QS.map(([q], i) => `<button class="plain" data-i="${i}">${esc(q)}</button>`).join('');
+  knobs(); all();
+  const tag = document.createElement('script'); tag.src = 'vectors.js';
+  tag.onload = () => { embed = makeEmbed(window.WORD_VECTORS); all(); };
+  tag.onerror = () => { failed = true; all(); };
+  document.body.append(tag);
+}
+window.claude?.hot?.snapshot?.(() => S);
+const save = () => { try { localStorage.setItem('chunking-lab', JSON.stringify(S)); } catch {} };
+
+function build(k) {
+  const d = S.doc, v = S.v, lap = size => Math.min(v[PAIR[size]], Math.floor(v[size] / 2));
+  if (k === 'fixed') return fixedSize(d, v.size, lap('size'));
+  if (k === 'recursive') return recursive(d, v.rsize, lap('rsize'));
+  if (k === 'structure') return structureBased(d, v.max, v.min, lap('max'));
+  if (k === 'semantic') { SEM = embed ? semanticParts(d, embed, v.pct) : null; return SEM ? SEM.chunks : []; }
+  const p = parentChild(d, v.child, lap('child')); PAR = p.parents; return p.children;
+}
+const text = c => S.doc.slice(c.start, c.end).trim();
+const prefix = {parent: 'child'};
+function record(k, c, i) {
+  const t = text(c), start = S.doc.indexOf(t, c.start), r = {id: `${prefix[k] || k}-${i}`, text: t, vector: embed ? embed(t) : null,
+    metadata: {source: S.doc === SAMPLE ? 'leave-policy.md' : 'your-text.md', tokens: count(t), start, end: start + t.length, ...c.meta}};
+  if (c.parent !== undefined) r.parent_id = `parent-${c.parent}`;
+  return r;
+}
+const vec = (v, n) => v ? `[${[...v.slice(0, n)].map(x => x.toFixed(3)).join(', ')}, … ${v.length - n} more]` : failed ? '(could not load)' : '(loading)';
+
+function all() { KEYS.forEach(k => R[k] = build(k)); view(); ask(); code(); }
+
+function knobs() {
+  $('knobs').innerHTML = T[S.s].k.map(([id, l, a, b, u]) => `<label for="k-${id}">${l}<output id="o-${id}"></output><input type="range" id="k-${id}" data-k="${id}" min="${a}" max="${b}" value="${S.v[id]}" data-u="${u}" data-top="${b}"></label>`).join('');
+  for (const a in PAIR) limit(a);
+  labels();
+}
+function limit(a) { const o = $('k-' + PAIR[a]); if (!o) return; o.max = Math.min(o.dataset.top, Math.floor(S.v[a] / 2)); o.value = S.v[PAIR[a]]; }
+function labels() {
+  document.querySelectorAll('#knobs input').forEach(e => $('o-' + e.dataset.k).textContent = e.value + (e.dataset.u === '%' ? '%' : ' ' + e.dataset.u));
+}
+
+function view() {
+  const k = S.s, cs = R[k], t = T[k];
+  document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-selected', b.dataset.k === k); b.tabIndex = b.dataset.k === k ? 0 : -1; });
+  $('name').textContent = t.tab; $('what').textContent = t.what; $('when').textContent = t.when; $('over').textContent = t.over;
+  S.sel = Math.max(0, Math.min(S.sel, cs.length - 1));
+  const n = cs.map(c => count(text(c))), total = count(S.doc), stored = n.reduce((a, b) => a + b, 0);
+  $('stats').innerHTML = cs.length ? `<b>${cs.length}</b> ${k === 'parent' ? (cs.length === 1 ? 'child' : 'children') + ` under ${PAR.length} parent${PAR.length === 1 ? '' : 's'}` : cs.length === 1 ? 'chunk' : 'chunks'}, from ${Math.min(...n)} to ${Math.max(...n)} tokens${stored > total ? `. The overlap stores ${stored - total} extra tokens` : ''}.`
+    : k === 'semantic' && !embed ? (failed ? 'The word vectors did not load, so semantic chunking cannot run. Reload the page to try again.' : 'Loading the word vectors (1.3 megabytes)…') : 'Add some text to split.';
+  gaps(); draw(); strip(cs, n); rec();
+  $('edit').textContent = S.edit ? 'Show the chunks' : 'Use your own text';
+  $('doc').hidden = S.edit; $('src').hidden = !S.edit; $('reset').hidden = S.doc === SAMPLE;
+  $('docnote').textContent = S.edit ? 'Type or paste any text. Lines that start with # count as headings.' : S.doc === SAMPLE ? 'A sample policy for a made-up company. Tap any colour to see its record.' : 'Your text stays in this browser. Tap any colour to see its record.';
+  $('allsum').textContent = `See the whole store: ${cs.length} record${cs.length === 1 ? '' : 's'}`;
+  if ($('alld').open) table();
+}
+function gaps() {
+  const on = S.s === 'semantic' && SEM && SEM.gaps.length; $('gaps').hidden = !on; if (!on) return;
+  const top = Math.max(...SEM.gaps, .01), has = SEM.cuts.includes('size');
+  $('plot').innerHTML = SEM.gaps.map((g, i) => `<div class="${SEM.cuts[i] === 'shift' ? 'cut' : SEM.cuts[i]}" style="height:${Math.max(2, g / top * 100)}%" title="${esc(S.doc.slice(...SEM.sents[i + 1]).slice(0, 60))}: ${g.toFixed(2)}"></div>`).join('') + `<hr style="bottom:${Math.max(0, SEM.limit / top * 100)}%">`;
+  $('plotnote').textContent = `Each bar is one sentence break, in reading order. Red bars are cuts: a peak above the dashed line at ${SEM.limit.toFixed(2)}.` + (has ? ' Orange bars are cuts made only because the chunk reached 150 tokens.' : '');
+}
+function draw() {
+  const cs = R[S.s], d = S.doc, sel = cs[S.sel], at = [...new Set([0, d.length, ...cs.flatMap(c => [c.start, c.end])])].sort((a, b) => a - b);
+  let h = '';
+  for (let i = 0; i < at.length - 1; i++) {
+    const [a, b] = [at[i], at[i + 1]], who = []; cs.forEach((c, j) => { if (c.start <= a && c.end >= b) who.push(j); });
+    const raw = d.slice(a, b); if (!who.length) { h += esc(raw); continue; }
+    const tags = who.filter(j => cs[j].start === a).map(j => `<sup>${j}</sup>`).join('');
+    // blank space at the edge of a chunk stays unmarked
+    const lead = raw.match(/^\s*/)[0], tail = raw.trim() ? raw.match(/\s*$/)[0] : '', mid = raw.slice(lead.length, raw.length - tail.length);
+    const cl = [who.length > 1 ? 'two' : 'c' + who[0] % 4, who.includes(S.sel) ? 'on' : sel && sel.parent !== undefined && cs[who[0]].parent === sel.parent ? 'par' : ''].join(' ');
+    h += esc(lead) + `<mark class="${cl}" data-c="${who.join(' ')}">${tags}${esc(mid)}</mark>` + esc(tail);
+  }
+  $('doc').innerHTML = h;
+}
+function strip(cs, n) {
+  $('strip').innerHTML = cs.map((c, i) => `<button class="c${i % 4}" style="flex-grow:${n[i]}" data-i="${i}" aria-pressed="${i === S.sel}" aria-label="Chunk ${i}, ${n[i]} tokens">${i}</button>`).join('');
+}
+function rec() {
+  const c = R[S.s][S.sel]; $('prev').disabled = !S.sel; $('next').disabled = S.sel >= R[S.s].length - 1;
+  $('rectitle').textContent = c ? 'The stored record' : 'No record yet'; $('rec').hidden = !c; $('recnote').textContent = ''; if (!c) return;
+  const r = record(S.s, c, S.sel), line = (k, v, p = '  ') => `${p}<i>"${k}"</i>: ${v}`;
+  $('rec').innerHTML = '{\n' + [line('id', esc(JSON.stringify(r.id))), line('text', esc(JSON.stringify(r.text))), line('vector', vec(r.vector, 5)),
+    line('metadata', '{\n' + Object.entries(r.metadata).map(([k, v]) => line(k, esc(JSON.stringify(v)), '    ')).join(',\n') + '\n  }'),
+    ...(r.parent_id ? [line('parent_id', `"${r.parent_id}"`)] : [])].join(',\n') + '\n}';
+  $('recnote').textContent = {fixed: 'The vector is what gets searched. The text is what gets returned. Start and end point back into the document.',
+    recursive: 'The vector is what gets searched. The text is what gets returned. Start and end point back into the document.',
+    structure: `This is part ${c.meta.part} of ${c.meta.parts} of its section. Section, part and parts are what let you rebuild it.`,
+    semantic: 'Same record as the others. Only the place of the cut is different.',
+    parent: `The search looks at this child. The parent, ${c.parent !== undefined ? count(text(PAR[c.parent])) : 0} tokens long, sits in a separate table with no vector and is fetched by parent_id.`}[S.s];
+}
+function table() {
+  $('thp').hidden = S.s !== 'parent';
+  $('all').innerHTML = R[S.s].map((c, i) => { const r = record(S.s, c, i), m = Object.entries(r.metadata).filter(([k]) => k !== 'source').map(([k, v]) => `${k}: ${[].concat(v).join(' + ')}`).join(', ');
+    return `<tr><td data-l="id">${r.id}</td><td data-l="text">${esc(r.text)}</td><td data-l="vector">${vec(r.vector, 2)}</td><td data-l="metadata">${esc(m)}</td>${r.parent_id ? `<td data-l="parent_id">${r.parent_id}</td>` : ''}</tr>`; }).join('');
+}
+function pick(i, scroll) {
+  S.sel = i; save(); draw(); rec();
+  document.querySelectorAll('#strip button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  if (scroll) { const m = $('doc').querySelector('mark.on'); if (m) $('doc').scrollTop += m.getBoundingClientRect().top - $('doc').getBoundingClientRect().top - 40; }
+}
+
+const best = k => { const q = embed(S.q); if (!q.some(x => x)) return null; let b = null; R[k].forEach((c, i) => { const s = dot(q, embed(text(c))); if (!b || s > b.s) b = {s, i, c}; }); return b; };
+function ask() {
+  const ans = (QS.find(([q]) => q === S.q) || [])[1], at = ans ? S.doc.indexOf(ans) : -1, known = at >= 0;
+  const show = t => known && t.includes(ans) ? esc(t).replace(esc(ans), m => `<mark>${m}</mark>`) : esc(t);
+  if (!embed) { $('hits').innerHTML = `<p>${failed ? 'The word vectors did not load, so search cannot run. Reload the page to try again.' : 'Loading the word vectors…'}</p>`; $('backt').textContent = ''; $('backn').textContent = ''; $('seg').innerHTML = $('back').innerHTML = ''; return; }
+  const found = KEYS.map(k => [k, S.q.trim() ? best(k) : null]);
+  $('hits').innerHTML = found.every(f => !f[1]) ? '<p>No match. Type a question in English with a few ordinary words.</p>' : found.map(([k, b]) => {
+    if (!b) return '';
+    const t = text(b.c), out = k === 'parent' ? text(PAR[b.c.parent]) : t, ok = out.includes(ans);
+    return `<div class="hit"><div><h3>${T[k].tab}</h3><span>Chunk ${b.i}, similarity ${b.s.toFixed(2)}</span></div><div>${k === 'parent' ? '<small>Searched and matched this child</small>' : ''}<q class="c${b.i % 4}">${show(t)}</q>${k === 'parent' ? `<small>Handed over this parent</small><q class="big">${show(out)}</q>` : ''}</div>
+    <div class="out"><b>${count(out)} tokens</b> go to the model.${known ? ok ? '<br><span class="yes">The answer is in there.</span>' : '<br><span class="no">The answer is missing.</span> ' + (b.c.start < at + ans.length && b.c.end > at ? 'The cut went right through it.' : 'It sits in a different chunk.') : ''}</div></div>`; }).join('');
+  back(found.find(f => f[0] === 'structure')[1]);
+}
+function back(b) {
+  if (!b) { $('backt').textContent = ''; $('backn').textContent = 'Ask a question above to try this.'; $('seg').innerHTML = $('back').innerHTML = ''; return; }
+  const recs = R.structure.map((c, i) => record('structure', c, i)), hit = recs[b.i], whole = putBack(recs, hit, 'section').parts;
+  const got = putBack(recs, hit, S.put), some = got.parts, n = count(got.text), cut = some.some(p => p.seen);
+  $('backt').textContent = `“${S.q}” matched part ${b.c.meta.part} of ${b.c.meta.parts}`;
+  $('backn').textContent = `${b.c.meta.headings.join(' + ')}. ${whole.length === 1 ? 'This section was never split, so all three choices give the same text. Try the sick days question, or lower “Split sections over”.' : `The model receives ${some.length} of ${whole.length} parts, ${n} tokens${cut ? ', with the repeated words left out' : ''}.`}`;
+  $('seg').innerHTML = [['chunk', 'Only the match'], ['neighbours', 'Add neighbours'], ['section', 'Whole section']].map(([k, l]) => `<button class="plain" data-p="${k}" aria-pressed="${S.put === k}">${l}</button>`).join('');
+  $('back').innerHTML = whole.map(({r}) => { const p = some.find(x => x.r === r), k = p ? p.seen : 0;
+    return `<div class="c${recs.indexOf(r) % 4} ${p ? '' : 'off'}">${k ? `<s>${esc(r.text.slice(0, k))}</s>` : ''}${esc(r.text.slice(k))}</div>`; }).join('');
+}
+
+const part = (src, n) => { const m = src.match(new RegExp(`# --- ${n} ---\\n([\\s\\S]*?)(?=\\n# --- |$)`)); return m ? m[1].trim() + '\n' : ''; };
+const FILES = {
+  py: {src: PY, tabs: {shared: 'Shared helpers', store: 'Store and search', real: 'Real model and database', main: 'Run it'},
+    note: 'The page runs these same functions. The first tab follows the strategy you picked at the top.'},
+  lc: {src: LC, tabs: {store: 'Store and search', install: 'Install'},
+    note: 'Each block is complete, with its own imports, and reads a file named leave-policy.md. The first tab follows the strategy you picked at the top.'}
+};
+// What langchain_chunking.py printed for the sample policy: chunks, smallest, largest, in cl100k_base tokens.
+const RAN = {"fixed": [12, 26, 60], "recursive": [10, 28, 73, 4, 9], "structure": [9, 19, 90, 3, 3], "semantic": [9, 14, 136], "parent": [21, 19, 40, 9, 15], "parents": 6};
+const DIFF = {
+  fixed: ['The class is TokenTextSplitter. It counts real tokens with a tokenizer; this page counts words and punctuation marks, so the cuts land in slightly different places.', 'CharacterTextSplitter is often called fixed size too, but it cuts only at a separator and counts characters.'],
+  recursive: ['Overlap repeats whole pieces only, here whole sentences. It shows up where a paragraph was cut, or where a chunk ended on a heading. Where a cut falls at the end of a long paragraph, nothing is repeated, because that paragraph does not fit in the overlap.', 'By default chunk_size means characters, not tokens. from_tiktoken_encoder switches it to tokens.', 'The default separators are blank line, new line, space, then single letters. There is no sentence step, so the code adds one.', 'It can leave a heading at the end of the chunk before it. The plain Python version keeps a short heading with its text.', 'add_start_index is left out, because it goes wrong when overlap is counted in tokens. In a test here it saved -1 for several chunks.'],
+  structure: ['Headings go into the metadata for you. There is no part number, so the code adds an order, and drops the repeated text when it puts a section back together.', 'Each section is split on its own, so overlap never crosses a heading.', 'It does not merge tiny sections, so the one-line Public holidays section stays a chunk of its own.', 'The heading splitter removes blank lines, so long sections are cut at sentence ends and not at paragraphs.'],
+  semantic: ['It has no overlap setting at all.', 'It compares overlapping groups of three sentences and cuts at every shift above the threshold. This page cuts only at peaks.', 'It has no largest size, so one chunk can grow very long.', 'SemanticChunker lives in langchain-experimental, which LangChain is winding down. Its documentation suggests recursive or structure based splitting for new work.'],
+  parent: ['The overlap is larger than on this page, because LangChain repeats a sentence only if all of it fits. A small overlap would give almost nothing between children this short.', 'ParentDocumentRetriever does the whole pattern: children go to the vector store, parents to a document store, linked by doc_id.', 'Since LangChain version 1 it is imported from langchain_classic, not from langchain.', 'InMemoryStore is lost when the program stops. Use a store on disk for real work.'],
+  store: ['Chroma.from_documents makes the vectors and saves them with the text and metadata in one call.', 'Its score is a distance, so smaller is closer. The plain Python version returns a similarity, where larger is closer.']
+};
+const snippet = () => { const f = FILES[S.lib]; return S.code === 'install' ? f.src.match(/"""([\s\S]*?)"""/)[1].match(/pip install[\s\S]*/)[0].trim().replace(/\\\n\s*/g, '') + '\n' : part(f.src, S.code === 'strategy' ? S.s : S.code); };
+function code() {
+  const f = FILES[S.lib]; if (S.code !== 'strategy' && !f.tabs[S.code]) S.code = 'strategy';
+  document.querySelectorAll('#lib button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === S.lib));
+  $('codenote').textContent = f.note; $('copied').textContent = '';
+  $('codetabs').innerHTML = [['strategy', T[S.s].tab], ...Object.entries(f.tabs)].map(([k, l]) => `<button class="plain" data-c="${k}" aria-pressed="${S.code === k}">${l}</button>`).join('');
+  $('code').innerHTML = snippet().replace(/("""[\s\S]*?"""|#.*)|(r?f?"[^"\n]*")|\b(def|return|for|in|if|else|elif|while|break|continue|import|from|class|is|not|and|or|None|lambda)\b|[&<>]/g,
+    (m, c, s, w) => c ? `<u>${esc(c)}</u>` : s ? `<i>${esc(s)}</i>` : w ? `<b>${w}</b>` : esc(m));
+  const k = S.code === 'strategy' ? S.s : S.code, d = S.lib === 'lc' && DIFF[k]; $('diff').hidden = !d; if (!d) return;
+  $('difft').textContent = k === 'store' ? 'Worth knowing' : 'How it differs from this page';
+  const r = RAN[k]; $('diffr').hidden = !r;
+  if (r) $('diffr').textContent = `Run on the sample policy, it gave ${r[0]} ${k === 'parent' ? `children under ${RAN.parents} parents` : 'chunks'}, from ${r[1]} to ${r[2]} tokens.${r[4] ? ` ${r[3]} of the ${r[4]} joins ${{recursive: 'between chunks', structure: 'inside split sections', parent: 'between children of the same parent'}[k]} repeat some text.` : ''}${k === 'semantic' ? ' That run used this page’s word vectors in place of the embedding model, so your cuts will differ.' : ''}`;
+  $('diffl').innerHTML = d.map(x => `<li>${esc(x)}</li>`).join('');
+}
+async function copy(t, el) { try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied'; } catch { $('copied').textContent = 'Copying is blocked here. Select the code and copy it by hand.'; getSelection().selectAllChildren($('code')); } }
+
+const go = k => { S.s = k; S.sel = 1; S.code = 'strategy'; save(); knobs(); view(); code(); };
+$('tabs').onclick = e => { const k = e.target.dataset.k; if (k) { go(k); history.replaceState(null, '', '#' + k); } };
+$('tabs').onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { const k = KEYS[(KEYS.indexOf(S.s) + d + KEYS.length) % KEYS.length]; go(k); $('tab-' + k).focus(); } };
+addEventListener('hashchange', () => { const k = location.hash.slice(1); if (T[k] && k !== S.s) go(k); });
+$('knobs').oninput = e => { S.v[e.target.dataset.k] = +e.target.value;
+  if (PAIR[e.target.dataset.k]) limit(e.target.dataset.k);
+  save(); labels(); R[S.s] = build(S.s); view(); ask(); };
+$('doc').onclick = e => { const m = e.target.closest('mark'); if (!m) return; const w = m.dataset.c.split(' ').map(Number); pick(w[(w.indexOf(S.sel) + 1) % w.length]); };
+$('strip').onclick = e => { if (e.target.dataset.i) pick(+e.target.dataset.i, true); };
+$('prev').onclick = () => pick(S.sel - 1, true); $('next').onclick = () => pick(S.sel + 1, true);
+$('edit').onclick = () => { S.edit = !S.edit; view(); if (S.edit) $('src').focus(); };
+$('src').oninput = () => { S.doc = $('src').value; save(); all(); };
+$('reset').onclick = () => { S.doc = $('src').value = SAMPLE; S.sel = 1; save(); all(); };
+$('alld').ontoggle = () => { if ($('alld').open) table(); };
+$('form').onsubmit = e => { e.preventDefault(); S.q = $('q').value.trim(); save(); ask(); };
+$('pre').onclick = e => { const i = e.target.dataset.i; if (i) { S.q = $('q').value = QS[i][0]; save(); ask(); } };
+$('seg').onclick = e => { const p = e.target.dataset.p; if (p) { S.put = p; save(); ask(); } };
+$('codetabs').onclick = e => { const c = e.target.dataset.c; if (c) { S.code = c; save(); code(); } };
+$('lib').onclick = e => { const l = e.target.dataset.l; if (l) { S.lib = l; save(); code(); } };
+$('copy').onclick = () => copy(snippet()); $('copydoc').onclick = () => copy(S.doc); $('copyall').onclick = () => copy(FILES[S.lib].src);
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

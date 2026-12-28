@@ -1,0 +1,67 @@
+An embedding is a list of numbers that represents the meaning of a piece of text. Texts with similar meaning get similar lists. That turns "find passages about this" into "find the nearest points", which computers do very quickly.
+
+## From text to vectors
+
+An embedding model reads text and outputs a fixed number of values, commonly somewhere between a few hundred and a few thousand. No single value means anything by itself. What matters is distance.
+
+"How do I reset my password?" and "I'm locked out of my account" share almost no words, yet their vectors sit close together. This is what keyword search cannot do, and the main reason vector search became the default for RAG.
+
+## Measuring closeness
+
+**Cosine similarity** compares the direction of two vectors and ignores their length. It is the usual choice for text. Many models output vectors already scaled to length 1, and in that case the dot product gives the same ranking and is cheaper to compute.
+
+```python
+import numpy as np
+
+def cosine(a, b):
+    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
+```
+
+<Callout type="trap" title="A similarity score is not a confidence score">
+A score of 0.8 does not mean "80% relevant". Ranges differ from model to model, and unrelated text can still score fairly high. Use scores to rank results. If you need a cut-off, set it by looking at your own data.
+</Callout>
+
+## Searching millions of vectors
+
+Comparing a query to every vector is exact, and perfectly fine up to roughly a hundred thousand chunks. Past that, people switch to **approximate nearest neighbour** (ANN) search, which skips most comparisons and accepts missing a few true matches.
+
+| Index | Idea | Trade-off |
+| --- | --- | --- |
+| Flat | Compare with everything | Exact, slows down as data grows |
+| HNSW | Walk a layered graph towards the nearest points | Fast and accurate, uses a lot of memory |
+| IVF | Group vectors into clusters, search only the closest ones | Less memory, can miss matches near cluster edges |
+
+Memory is worth estimating early. One million chunks at 1,024 dimensions, stored as 4-byte floats, needs about 4 GB before any index overhead. Storing values in fewer bits, called quantization, cuts this sharply for a small loss in accuracy.
+
+You may not need a dedicated vector database. If your data already sits in Postgres, the pgvector extension keeps vectors next to the rows they describe, which makes filtering and permissions simpler.
+
+## Choosing a model
+
+Public leaderboards help you make a shortlist. They will not tell you which model wins on your documents. Check four things:
+
+1. **Fit.** Test with your own questions, especially if your field has its own vocabulary.
+2. **Languages.** Confirm that it handles every language your users write in.
+3. **Input length.** Text beyond the limit may be cut off without any warning.
+4. **Query and document modes.** Some models expect a different prefix or setting for each. Mixing them up quietly lowers quality.
+
+## Where vector search fails
+
+Embeddings capture meaning and blur details. They struggle with:
+
+- **Exact identifiers**, such as error `E-4021` or part number `XR-77`
+- **Negation**, since "contains nuts" and "contains no nuts" sit close together
+- **Rare names and new terms** the model saw little of during training
+- **Numbers and dates**, because 2023 and 2024 look nearly the same
+
+Keyword search is strong on the first and third of these, which is the argument for combining the two.
+
+## Interactive Lab
+
+See the strengths and the failures from this lesson with live vectors.
+
+<LabLink slug="embeddings" />
+
+<Quiz items={[
+  { q: "Users search for the error code “E-4021” and get passages about other errors. Why?", options: ["The index needs more dimensions", "Embeddings blur exact identifiers together", "Cosine similarity was used instead of dot product"], answer: 1, why: "All error-code passages mean roughly the same thing to an embedding model. Exact strings are where keyword search does better." },
+  { q: "Your index holds 8,000 chunks. Which search should you start with?", options: ["Flat, exact search", "HNSW", "IVF with 1,000 clusters"], answer: 0, why: "Exact search over a few thousand vectors is already fast and never misses a match. Approximate indexes solve a problem you do not have yet." }
+]} />

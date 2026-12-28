@@ -1,0 +1,9 @@
+.DS_Store
+.ruff_cache
+__pycache__
+.env
+
+# Presentations and exports, not part of the app
+*.pptx
+*.pdf
+~$*

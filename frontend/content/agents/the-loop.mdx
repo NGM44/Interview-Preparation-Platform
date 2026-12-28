@@ -1,0 +1,80 @@
+Strip away the frameworks and an agent is a loop. Send the conversation to the model. If it asks for a tool, run the tool, add the result to the conversation and go again. If it does not, you have your answer.
+
+## The code
+
+```python
+def run_agent(goal: str, tools: dict, max_steps: int = 15) -> str:
+    messages = [{"role": "user", "content": goal}]
+
+    for _ in range(max_steps):
+        reply = call_model(messages, tools)
+        messages.append(reply.as_message())
+
+        if not reply.tool_calls:
+            return reply.text  # the model decided it is finished
+
+        for call in reply.tool_calls:
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call.id,
+                "content": run_tool(tools, call),
+            })
+
+    return "Stopped: step limit reached before the task was finished."
+
+
+def run_tool(tools: dict, call) -> str:
+    if call.name not in tools:
+        return f"Error: no tool named {call.name}. Available: {', '.join(tools)}"
+    try:
+        return str(tools[call.name](**call.arguments))
+    except Exception as error:
+        return f"Error: {error}"
+```
+
+Message formats differ between providers, but the shape is the same everywhere. It is worth writing this once by hand before choosing a framework, so you know what the framework is doing for you.
+
+## The model never runs anything
+
+This is the most common misunderstanding. The model outputs a *request*, such as "call `get_order` with id 8841". **Your code** decides whether to run it. That gap between request and execution is where you check permissions, validate inputs, ask for approval and keep a log. It is the most important safety boundary in the system.
+
+## One run, step by step
+
+<Breakdown title="“Where is order 8841?”" rows={[
+  ["Model", "Calls get_order(id=8841)"],
+  ["Tool result", "Status: shipped. Two parcels: P-1, P-2"],
+  ["Model", "Calls track(P-1) and track(P-2) together"],
+  ["Tool result", "P-1 delivered Monday. P-2: Error, carrier timeout"],
+  ["Model", "Calls track(P-2) again"],
+  ["Tool result", "P-2 out for delivery"],
+  ["Model", "Replies: one parcel arrived on Monday, and the second is due today"]
+]} />
+
+Two things to notice. The model asked for two tools at once, because neither depended on the other. And when one call failed, it saw the error and tried again. That only works because the error came back as a **result** and did not crash the program.
+
+## How it stops
+
+An agent that cannot stop is a bill. Use several limits together:
+
+- **Natural finish:** the model answers without asking for a tool
+- **Step limit:** a hard maximum number of turns
+- **Budget:** a cap on tokens, cost or time
+- **No progress:** the same call with the same arguments several times in a row
+- **Explicit "done" tool:** for long tasks, require the model to submit its result in a fixed format that you can check
+
+When a limit is reached, say so and return whatever partial work exists. A silent stop looks exactly like success.
+
+<Callout type="note" title="Cost grows faster than you expect">
+The whole conversation is sent again on every step. If each step adds 2,000 tokens, step 20 sends about 40,000, and the total across the run is around 420,000 input tokens. Prompt caching, shorter tool results and trimming old results all help.
+</Callout>
+
+## Interactive Lab
+
+Run this loop with a broken tool and different limits.
+
+<LabLink slug="agent-loop" />
+
+<Quiz items={[
+  { q: "The model asks to call delete_account. What has happened at that point?", options: ["The account has been deleted", "Nothing yet, your code still has to run it", "The provider has queued the deletion"], answer: 1, why: "A tool call is only a structured request. Your code can validate it, ask a person or refuse." },
+  { q: "A tool raises an exception. What should the loop usually do?", options: ["Stop the run", "Hide the error and continue", "Return the error to the model as the tool’s result"], answer: 2, why: "The model can often recover by fixing an argument or trying another route, but only if it can see what went wrong." }
+]} />

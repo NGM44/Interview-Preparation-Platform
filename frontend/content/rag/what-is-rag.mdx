@@ -1,0 +1,51 @@
+Retrieval-Augmented Generation (RAG) means looking up relevant text first, then asking a language model to answer using that text. The model stops relying on what it remembers from training and starts working from documents you hand it.
+
+Think of the difference between a closed-book and an open-book exam. The student is the same. What changes is that the second one can check the page before writing.
+
+<Flow
+  caption="The whole idea in three steps. Everything else in this topic improves one of them."
+  lanes={[{ name: "Every question", steps: [["Retrieve", "Find passages related to the question"], ["Augment", "Put them in the prompt"], ["Generate", "Answer from those passages"]] }]}
+/>
+
+## The problem it solves
+
+A model on its own has three gaps that matter in real products:
+
+- **It does not know your data.** Your contracts, tickets and internal wiki were never in its training set.
+- **Its knowledge has a cutoff date.** Anything that changed afterwards is missing or wrong.
+- **It cannot show its source.** When it is wrong, it sounds exactly as confident as when it is right.
+
+RAG addresses all three. Documents can be private, you can update them at any time without touching the model, and the answer can point to the passage it came from.
+
+## When RAG is the wrong tool
+
+RAG adds an index, a search step and new ways to fail. Check the simpler options first.
+
+| Situation | Better choice | Why |
+| --- | --- | --- |
+| All your material fits in one prompt | Long context | Nothing to search, so nothing to miss |
+| You need a certain tone or output format | Prompting, then fine-tuning | This is about behaviour, not facts |
+| The answer is a number in a database | A SQL query or an API call | Search returns similar text, not exact totals |
+| Large, changing collection of documents | RAG | You can only send the relevant part |
+
+Size matters here. Anthropic's guidance is that a knowledge base under roughly 200,000 tokens, about 500 pages, can often go straight into the prompt. Prompt caching makes that cheaper when the same text is sent repeatedly.
+
+<Callout type="note" title="RAG or fine-tuning?">
+Fine-tuning teaches a model **how** to respond. RAG gives it **what** to respond with. If the complaint is "it gets our refund policy wrong", you need retrieval. If it is "it does not sound like us", look at prompts and fine-tuning. Many products use both.
+</Callout>
+
+## What RAG does not fix
+
+RAG lowers the rate of made-up answers. It does not bring it to zero. The search can return the wrong passage, and the model can misread the right one. It also will not make a weak model reason better: if the task needs six steps of logic, better documents will not add the missing steps.
+
+So treat a RAG system as two systems, a search engine and a writer. Most of the quality comes from the search engine. If the right passage never reaches the prompt, no prompt wording can recover it.
+
+<Quiz items={[
+  { q: "A support bot quotes last year’s refund policy. The current one is on your wiki. What fixes this most directly?", options: ["Fine-tune the model on the new policy", "Retrieve the current policy and put it in the prompt", "Lower the temperature to 0"], answer: 1, why: "This is a missing-facts problem. Retrieval supplies the current text, and updating the wiki updates the answers. Temperature changes variation, not knowledge." },
+  { q: "You have one 40-page handbook that rarely changes. What should you try first?", options: ["Put the whole handbook in the prompt", "Build a vector database", "Train a custom embedding model"], answer: 0, why: "Forty pages fits easily in a modern context window. With no search step, there is no chance of retrieving the wrong part." }
+]} />
+
+## Further reading
+
+- [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401), the 2020 paper that named the technique
+- [Retrieval-Augmented Generation for Large Language Models: A Survey](https://arxiv.org/abs/2312.10997)

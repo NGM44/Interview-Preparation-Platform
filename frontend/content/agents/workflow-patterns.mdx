@@ -1,0 +1,65 @@
+Before you build an agent, check whether one of these patterns is enough. They combine model calls in a structure that **you** control, so they are easier to test, cheaper to run and simpler to explain. The names follow Anthropic's guide to building effective agents, and are widely used.
+
+## Prompt chaining
+
+Split a task into fixed steps, where each works on the output of the one before.
+
+<Flow
+  caption="The check in the middle stops a bad outline from becoming a bad article."
+  lanes={[{ name: "Writing an article", steps: [["Outline", "Model call"], ["Check", "Code: are all sections there?"], ["Draft", "Model call"], ["Edit", "Model call"]] }]}
+/>
+
+**Use it when** the steps are always the same. The plain-code checks between steps are the real benefit, since they catch problems early and cost almost nothing.
+
+## Routing
+
+Classify the input first, then send it to a specialised prompt, tool or model.
+
+A support inbox might send refunds to one prompt, bug reports to another, and simple questions to a smaller, cheaper model. **Use it when** inputs fall into clear groups that need different treatment. One large prompt covering every case tends to get worse at each of them.
+
+## Parallel calls
+
+Run several calls at the same time and combine the results. There are two versions:
+
+- **Sectioning:** split the work into independent parts. Review a pull request for security, performance and readability in three separate calls.
+- **Voting:** run the same task several times and compare. Flag content if two out of three calls say that it breaks the rules.
+
+**Use it when** the parts do not depend on each other, or when one opinion is not reliable enough.
+
+## Orchestrator and workers
+
+One model call breaks the task into pieces, others complete them, and the first combines the results. It resembles sectioning, with one key difference: the pieces are **decided at run time**, not written in advance.
+
+**Use it when** you know the kind of work but not how many pieces there will be. For example, "update every file affected by this change". This is the closest pattern to a full agent.
+
+## Evaluator and optimiser
+
+One call produces, another critiques, and the loop repeats until the critique passes or a limit is reached.
+
+**Use it when** you have clear criteria and feedback really does improve the result. Translation and code are good examples. Always cap the number of rounds, because some critics never run out of suggestions.
+
+## Choosing
+
+| If... | Use |
+| --- | --- |
+| Steps are known and always the same | Chaining |
+| Inputs fall into distinct types | Routing |
+| Parts are independent, or you want a second opinion | Parallel calls |
+| The pieces are only known after looking | Orchestrator and workers |
+| Quality improves with critique | Evaluator and optimiser |
+| None of the above, the path is open-ended | An agent |
+
+These combine well. A router can send one category to a chain and another to a small agent, which keeps the unpredictable part of your system as small as possible.
+
+<Callout type="tip" title="Use code where code is enough">
+Not every step needs a model. Checking a format, summing totals, removing duplicates and comparing dates are faster, free and always right in ordinary code. Look for steps to take **away** from the model.
+</Callout>
+
+<Quiz items={[
+  { q: "You review contracts for five fixed risks, each independent of the others. Which pattern fits best?", options: ["An agent with five tools", "Parallel calls, one for each risk", "Evaluator and optimiser"], answer: 1, why: "The parts are known and independent. Separate calls keep each prompt focused and run at the same time." },
+  { q: "What separates orchestrator and workers from simple parallel calls?", options: ["The model decides the pieces at run time", "It uses more expensive models", "The workers talk to each other"], answer: 0, why: "With sectioning you define the parts in code. An orchestrator looks at the input and decides what the parts should be." }
+]} />
+
+## Further reading
+
+- [Building effective agents](https://www.anthropic.com/research/building-effective-agents)

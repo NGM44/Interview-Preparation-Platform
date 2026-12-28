@@ -1,0 +1,81 @@
+A model learns what a tool does from its name, its description and its parameters. Nothing else. If a new colleague could not use your tool correctly from those three things alone, the model will not either. Improving tools is often the cheapest way to improve an agent.
+
+## Anatomy of a good tool
+
+```json
+{
+  "name": "search_orders",
+  "description": "Find a customer's orders. Use this when you do not have an order id. If you do have one, use get_order instead. Returns up to 10 orders, newest first, with id, date, status and total.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "customer_email": {
+        "type": "string",
+        "description": "Full email address, for example ana@example.com"
+      },
+      "status": {
+        "type": "string",
+        "enum": ["processing", "shipped", "delivered", "cancelled"],
+        "description": "Optional. Leave out to include all statuses."
+      }
+    },
+    "required": ["customer_email"]
+  }
+}
+```
+
+The description says **what it does, when to use it, when not to, and what comes back**. The fixed list of statuses makes a wrong value impossible to express.
+
+## Design around tasks, not endpoints
+
+It is tempting to wrap every API endpoint as a tool. This gives the model a long list of small pieces and forces it to assemble them.
+
+| Wrapped endpoints | Task-shaped tool |
+| --- | --- |
+| `list_users`, `list_calendars`, `list_events`, `create_event` | `schedule_meeting(attendees, duration, window)` |
+| `get_customer`, `get_orders`, `get_tickets` | `get_customer_summary(email)` |
+
+Fewer steps means fewer chances to go wrong. As the number of tools grows, the model also gets worse at choosing between them, particularly when two sound alike. If you cannot explain in one sentence when to use A over B, merge them.
+
+## Return what the model needs
+
+Every result stays in the conversation and is paid for again on each later step. So:
+
+- **Trim.** Return five useful fields, not a 200-line JSON object.
+- **Limit and page.** Return ten results, plus "142 more, narrow your search".
+- **Use readable values.** `"Ana Silva"` helps the model more than `usr_9f3a71`. Include ids only when another tool needs them.
+
+## Write errors as instructions
+
+An error message is a prompt. It should tell the model what to do next.
+
+<Versus
+  weak="Error 400: Bad Request"
+  strong="Date must be YYYY-MM-DD and in the future. You sent 03/04/25. Today is 2026-12-25."
+  why="With the first, the model guesses. With the second, it corrects itself on the next step."
+/>
+
+## Make mistakes hard
+
+- **Separate reading from writing**, so that reads can run freely and writes can require approval.
+- **Make writes safe to repeat.** Agents retry. Accept a request key so that a second `create_refund` does not pay twice.
+- **Offer a preview.** A `dry_run` option lets the model, or a person, see the effect first.
+- **Take identity from the session.** Never let the model supply `user_id` for a permission check. Your code already knows who is logged in.
+
+<Callout type="note" title="Where MCP fits">
+The Model Context Protocol (MCP) is an open standard for connecting tools and data to AI applications. You write a server once, and any compatible application can use it. It standardises the **connection**. The names, descriptions and results are still your job, and everything in this lesson applies to them.
+</Callout>
+
+## Test tools like prompts
+
+Read the logs of failed runs and look for patterns: the wrong tool chosen, a parameter misunderstood, the same call repeated. Change one description, then run the same set of tasks again. Small wording changes can have large effects, so measure instead of assuming.
+
+<Quiz items={[
+  { q: "An agent keeps confusing find_customer and search_users. What should you try first?", options: ["Merge them, or state clearly when to use each", "Switch to a larger model", "Raise the step limit"], answer: 0, why: "Overlapping tools are a design problem. If the difference is not obvious to a person, the model has little to go on." },
+  { q: "Which error message helps an agent most?", options: ["“Invalid input”", "“Internal error, contact support”", "“quantity must be 1 to 50. You sent 0.”"], answer: 2, why: "It names the parameter, the rule and the value that was sent, so the next attempt can be correct." }
+]} />
+
+## Further reading
+
+- [Writing effective tools for agents](https://www.anthropic.com/research/writing-tools-for-agents)
+- [Model Context Protocol documentation](https://modelcontextprotocol.io)

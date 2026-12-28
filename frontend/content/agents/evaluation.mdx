@@ -1,0 +1,74 @@
+Testing an agent is harder than testing a function. The same input can take a different path each time, several paths can be right, and a good final message can hide a job that was never done. You need tests built for that.
+
+## Judge the outcome, not the claim
+
+An agent says "Your flight is booked." The only thing that matters is whether a booking exists in the database. Whenever you can, check the **state of the world** after the run:
+
+- Was the record created, with the right values?
+- Do the tests pass?
+- Was anything changed that should not have been?
+
+These checks are ordinary code: fast, cheap and consistent. Use a model as judge only for things that code cannot check, such as whether an explanation is clear.
+
+## Do not insist on one path
+
+It is tempting to assert that the agent calls `search`, then `get_order`, then `refund`. That test breaks whenever the agent finds a better route. Check the result strictly, and the path loosely:
+
+- **Required:** it looked up the policy before issuing a refund
+- **Forbidden:** it never touched another customer's account
+- **Budget:** it finished within 12 steps
+
+## Build a small task set
+
+Start with 20 to 50 tasks taken from real use. Each needs a starting state, a request and a check:
+
+```yaml
+- name: refund_within_policy
+  setup: order 8841, delivered 5 days ago, 40 EUR
+  request: "I'd like to return order 8841"
+  expect:
+    - a refund exists for order 8841 of 40 EUR
+    - exactly one refund was created
+    - the policy was read before the refund
+```
+
+Reset the environment between runs, so that one test cannot affect the next. Include tasks where the correct behaviour is to **refuse** or to **ask a question**. Without them you will train yourself to build an agent that always acts.
+
+## Run each task several times
+
+One pass proves little. If an agent succeeds 75% of the time, a single run shows green three times out of four. There are two ways to summarise repeated runs, and they answer different questions:
+
+| Measure | Meaning | At 75% per run, 3 runs |
+| --- | --- | --- |
+| Succeeds **at least once** | Fine when a person picks the best attempt | About 98% |
+| Succeeds **every time** | What a customer-facing agent needs | About 42% |
+
+The same agent looks excellent or unreliable depending on which you report. Choose the one that matches how the agent is used.
+
+## Read the traces
+
+A trace is the full record of a run: every message, tool call and result. When a task fails, read it. Failures usually fall into a few groups:
+
+| What the trace shows | Likely fix |
+| --- | --- |
+| Wrong tool chosen | Clearer names and descriptions |
+| Right tool, wrong arguments | Better parameter descriptions and error messages |
+| Same call repeated | Useful errors, a check for no progress |
+| Forgot the goal | Visible plan, shorter context |
+| Stopped early and claimed success | A check it has to pass before finishing |
+| Agent was right, test was wrong | Fix the test |
+
+The last row happens more often than people expect. Read some passing runs as well, since they can succeed for the wrong reason.
+
+<Callout type="tip" title="Track four numbers per release">
+Success rate, cost per task, time per task, and number of steps. A change that lifts success by 2% and doubles the cost is a decision, not automatically an improvement.
+</Callout>
+
+## After launch
+
+Offline tests only cover what you thought of. In production, watch how often people take over, undo an action or repeat a request, because those are failures that nobody reports. Release changes to a small share of traffic first, and turn each real failure into a new task. After a few months, that task set is one of the most valuable things you own.
+
+<Quiz items={[
+  { q: "An agent reports “Refund issued”. How should the test check it?", options: ["Look for the refund in the database", "Check that the message contains the word “refund”", "Ask another model whether it sounds right"], answer: 0, why: "The message is only a claim. The database shows whether it happened, and whether it happened exactly once." },
+  { q: "An agent succeeds 75% of the time per run. How often does it succeed three times in a row?", options: ["About 75%", "About 42%", "About 98%"], answer: 1, why: "0.75 cubed is about 0.42. The 98% figure is the chance of at least one success in three tries." }
+]} />

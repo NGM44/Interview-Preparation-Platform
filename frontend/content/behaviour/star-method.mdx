@@ -1,0 +1,60 @@
+STAR stands for Situation, Task, Action, Result. It is a simple order for telling a work story, and it works because it matches what the interviewer needs to write down.
+
+## The four parts, and how long to spend
+
+| Part | Covers | Share of your time |
+| --- | --- | --- |
+| Situation | Where, when, what was going wrong | 15% |
+| Task | What you were responsible for | 10% |
+| Action | What you decided and did, and why | 55% |
+| Result | What changed, and what you learned | 20% |
+
+Aim for about two minutes in total. Most people reverse the proportions and spend more than half their time on background.
+
+## A full example
+
+<Breakdown title="“Tell me about a time you improved something nobody asked you to.”" rows={[
+  ["Situation", "Our deploys took 40 minutes, so people saved up changes and released on Fridays. Those big releases caused most of our incidents."],
+  ["Task", "I was a backend engineer, not on the platform team. Nobody owned the problem, so I asked my lead for one week to look into it."],
+  ["Action", "I timed every step and found that tests took 28 of the 40 minutes. I split them into four parallel groups and cached dependencies. Two teammates worried about flaky tests, so I ran the old and new pipelines side by side for a week and shared the comparison before switching."],
+  ["Result", "Deploys dropped to 11 minutes. Within a month we went from two releases a week to about two a day, and incidents linked to releases halved. I learned to measure first, because I had been sure the slow part was the Docker build."]
+]} />
+
+Notice where the detail is. The situation is two sentences. The action includes a **measurement**, a **decision**, and **how other people were brought along**. The result has numbers and an honest lesson.
+
+## Show your reasoning
+
+The gap between a decent answer and a strong one is usually the word "because". Do not only list what you did. Say what else you considered.
+
+<Versus
+  weak="I decided to move us to a queue, and it worked well."
+  strong="We could add more servers or move the work to a queue. Servers were quicker, but the spikes came from one customer’s imports, so I chose the queue to stop them slowing everyone else down."
+  why="The second shows judgement. The interviewer can see that a choice existed and how you made it."
+/>
+
+## When you have no numbers
+
+Real numbers are best, but do not invent them. A follow-up question will expose it, and the interview is effectively over at that point. Use something you can stand behind:
+
+- **Before and after:** "Support used to message us daily about this. They stopped."
+- **Adoption:** "Two other teams copied the setup."
+- **An honest estimate:** "Roughly a third faster. I'm going from memory."
+
+## Prepare for the follow-ups
+
+The first answer opens the conversation. Interviewers then dig: *Why that option? What did your manager think? What would you do differently?* These questions separate people who did the work from people who watched it happen. For every story you prepare, write down three follow-ups you hope nobody asks, then answer them.
+
+<Callout type="tip" title="Lead with a headline">
+Start with one sentence that sums up the story: "I’ll tell you about cutting our deploy time from 40 minutes to 11." The interviewer knows where you are going and can redirect you early if they wanted something else.
+</Callout>
+
+## Interactive Lab
+
+Write your own answer and check it against this lesson as you type.
+
+<LabLink slug="star-checker" />
+
+<Quiz items={[
+  { q: "Your answer runs two minutes. Roughly how long should the Situation take?", options: ["About 20 seconds", "About 60 seconds", "About 90 seconds"], answer: 0, why: "Give just enough context to understand the problem. If they want more, they will ask. Most of your time belongs to your actions." },
+  { q: "You do not remember the exact improvement. What should you say?", options: ["Pick a believable number", "Give an honest estimate and say it is one", "Leave the result out"], answer: 1, why: "An honest estimate survives follow-up questions. An invented number may not, and a missing result makes the story feel unfinished." }
+]} />

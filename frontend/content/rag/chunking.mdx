@@ -1,0 +1,65 @@
+Chunking is splitting documents into the passages you will search over. It decides what can be found at all: retrieval returns chunks, so if an answer is spread across a bad split, no single chunk contains it.
+
+## The trade-off
+
+Every chunk gets one vector that has to represent all of it.
+
+- **Too large**, and the vector becomes an average of several topics. A page covering refunds, shipping and warranties matches all three questions weakly.
+- **Too small**, and the chunk loses its meaning. "This must be done within 30 days" is useless when nobody can tell what "this" is.
+
+A common starting point is 300 to 500 tokens with 10 to 20 percent overlap. Treat it as a first guess to test, not a rule. Short FAQ entries want smaller chunks. Legal clauses and technical guides often want larger ones.
+
+## Four ways to split
+
+| Strategy | How it works | Good for |
+| --- | --- | --- |
+| Fixed size | Cut every N tokens, with overlap | Quick baseline, unstructured text |
+| Recursive | Split on paragraphs, then sentences, until small enough | Sensible default for prose |
+| Structure-aware | Split on headings, list items, functions or table rows | Docs, code, contracts |
+| Semantic | Split where the meaning between sentences shifts | Transcripts and long unbroken text |
+
+Start with structure-aware splitting whenever your documents have structure. The author has already told you where ideas begin and end.
+
+## Give each chunk its context
+
+Consider this passage from a filing: "Revenue grew by 3% over the previous quarter." Which company? Which quarter? The chunk does not say, so a question about ACME's second quarter may never find it.
+
+The fix is to add the missing context before embedding. The cheap version is to prepend the title and heading path:
+
+```text
+ACME Corp > Q2 2023 report > Financial results
+Revenue grew by 3% over the previous quarter.
+```
+
+The stronger version asks a model to write a sentence or two placing each chunk within its document. Anthropic calls this contextual retrieval. In their tests, adding context to embeddings cut failed retrievals in the top 20 from 5.7% to 3.7%. Adding contextual keyword search as well brought it to 2.9%.
+
+<Callout type="tip" title="Search small, return large">
+You can index small chunks for precise matching and still hand the model the larger section around the match. This is called parent-document or small-to-big retrieval. It removes much of the pressure to find one perfect chunk size.
+</Callout>
+
+## Tables, code and images
+
+These break naive splitters. Some rules that hold up well:
+
+- **Tables:** keep the header with every row you separate from it. A row of numbers without column names means nothing.
+- **Code:** split by function or class, and include the file path.
+- **Images and charts:** index a written description, and keep a link to the original.
+
+## How to choose
+
+Do not argue about chunk size in a meeting. Write 30 to 50 real questions, note which passage answers each one, then run two or three chunking setups and compare how often the right passage shows up in the top results. An afternoon of this beats any rule of thumb, including the one above.
+
+## Interactive Lab
+
+The four strategies above, plus parent and child chunks, on a real document you can edit.
+
+<LabLink slug="chunking" />
+
+<Quiz items={[
+  { q: "A chunk reads: “It must be renewed every 12 months.” It never appears for the question “How often do I renew my licence?” What helps most?", options: ["Increase top_k from 5 to 50", "Prepend the document title and section heading before embedding", "Use a larger language model"], answer: 1, why: "The chunk never mentions a licence, so its vector does not reflect it. Adding the heading puts the missing meaning into the text being searched." },
+  { q: "Why not simply use very large chunks so nothing is cut off?", options: ["One vector has to represent many topics, so matches get weaker", "Embedding models refuse long text", "Large chunks cannot have metadata"], answer: 0, why: "A single vector blurs everything in the chunk together. You also pay to send more irrelevant text to the model." }
+]} />
+
+## Further reading
+
+- [Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval), the source of the figures above

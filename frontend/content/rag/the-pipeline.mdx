@@ -1,0 +1,67 @@
+A RAG system has two paths. The **indexing** path runs ahead of time and prepares your documents. The **query** path runs on every question. They meet at the index, and keeping them apart in your head makes debugging much easier.
+
+<Flow
+  caption="Indexing runs when documents change. Querying runs on every question."
+  lanes={[
+    { name: "Indexing, ahead of time", steps: [["Load", "Extract clean text"], ["Chunk", "Split into passages"], ["Embed", "Turn each into a vector"], ["Store", "Save vector, text, metadata"]] },
+    { name: "Querying, on every question", steps: [["Embed", "Same model as indexing"], ["Search", "Fetch top candidates"], ["Rerank", "Keep the best few"], ["Generate", "Answer with sources"]] }
+  ]}
+/>
+
+## The indexing path
+
+**Load.** Pull text out of PDFs, HTML, tickets or slides. This step is dull and causes a surprising share of bad answers. Two-column PDFs get read across the columns, tables collapse into loose numbers, and page footers repeat in every passage. Read a sample of the extracted text yourself before going further.
+
+**Chunk.** Split each document into passages small enough to search precisely. The next lesson covers how.
+
+**Embed.** An embedding model turns each chunk into a list of numbers, so that text with similar meaning ends up close together.
+
+**Store.** Save three things together: the vector, the original text, and metadata such as source, section, date and who may read it. You will want that metadata for filtering and for citations, and adding it later means indexing everything again.
+
+## The query path
+
+The question is embedded with the **same model** used for indexing. Vectors from different models live in different spaces and cannot be compared. The index returns the closest chunks, an optional reranker reorders them, and the best few go into the prompt.
+
+Here is the smallest version that works. The functions are placeholders for whichever provider you use.
+
+```python
+def answer(question: str, user) -> str:
+    query_vector = embed(question)
+
+    candidates = index.search(
+        query_vector,
+        top_k=50,
+        filter={"allowed_groups": user.groups},  # permissions belong here
+    )
+    passages = rerank(question, candidates)[:5]
+
+    context = "\n\n".join(
+        f"[{i}] {p.source}\n{p.text}" for i, p in enumerate(passages, start=1)
+    )
+    return llm(
+        "Answer using only the passages below. Cite them like [1]. "
+        "If they do not contain the answer, say so.\n\n"
+        f"{context}\n\nQuestion: {question}"
+    )
+```
+
+<Callout type="trap" title="Filter by permission during the search">
+If you retrieve first and hide forbidden passages afterwards, two things go wrong. You may be left with no results, and a bug in the filter leaks private text into a prompt. Pass the user’s access rights to the search itself.
+</Callout>
+
+## Keeping the index fresh
+
+Documents change, and a stale index gives confident, outdated answers. Decide early how you will handle three events:
+
+1. **Update.** Store a hash of each document. When the hash changes, delete its old chunks and insert the new ones.
+2. **Delete.** Removing a source must remove its chunks. This is easy to forget, and can be a legal problem.
+3. **Embedding model change.** Every vector has to be rebuilt. Build the new index next to the old one, then switch over.
+
+## Where time and money go
+
+Embedding a question and searching an index usually take a small fraction of the total response time. Generation is the slow part, followed by the reranker if you use one. Cost follows the number of tokens you put in the prompt, so sending five good passages instead of twenty average ones is faster, cheaper and often more accurate.
+
+<Quiz items={[
+  { q: "You upgrade to a better embedding model for queries but leave the index alone. What happens?", options: ["Search improves a little", "Nothing changes until documents are updated", "Results become close to random"], answer: 2, why: "Each model has its own vector space. Comparing a query from one with documents from another is meaningless, so the entire index must be rebuilt." },
+  { q: "Where should you enforce which documents a user may see?", options: ["In the prompt, by asking the model not to reveal them", "As a filter inside the search", "After generation, by checking the answer"], answer: 1, why: "Text that is never retrieved cannot leak. Instructions in a prompt are a request, not an access control." }
+]} />

@@ -1,0 +1,22 @@
+# Secrets and saved data must never end up in the image. They are passed in when it runs.
+**/.env*
+**/data
+**/*.pem
+
+# Installed or built inside the image
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/.ruff_cache
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# Not needed to run the app
+**/.git
+**/.DS_Store
+**/*.md
+backend/evals
+frontend/scripts
+Dockerfile
+.dockerignore

@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+openai
+langchain-core
+langchain-openai
+python-dotenv
+pypdf
+httpx
+numpy
+kokoro-onnx
+pysilero-vad
+soxr

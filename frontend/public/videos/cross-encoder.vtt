@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.105 --> 00:00:02.020
+But RRF never reads the page.
+
+00:00:02.120 --> 00:00:03.215
+A cross-encoder does.
+
+00:00:03.255 --> 00:00:06.235
+It’s a model that reads your question and each page together.
+
+00:00:06.395 --> 00:00:08.545
+Same topic, but no answer? It drops.
+
+00:00:08.725 --> 00:00:10.225
+The real answer? It wins.
+
+00:00:10.525 --> 00:00:11.420
+Why use both?
+
+00:00:11.460 --> 00:00:13.355
+RRF is instant, but shallow.
+
+00:00:13.415 --> 00:00:15.390
+The cross-encoder is sharp, but slow.
+
+00:00:15.490 --> 00:00:19.080
+So RRF makes the shortlist, and the cross-encoder picks the winner.

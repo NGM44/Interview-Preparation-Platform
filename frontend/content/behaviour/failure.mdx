@@ -1,0 +1,61 @@
+"Tell me about a time you failed" is a test of honesty and learning. Everyone interviewing has failed at something. The interviewer is finding out whether you noticed, whether you own it, and whether anything changed because of it.
+
+## Choose a real failure
+
+It should have three properties:
+
+1. **It was partly your fault.** A supplier going bankrupt is bad luck, not a failure.
+2. **It had a cost.** A missed date, an outage, a lost customer, a colleague let down.
+3. **It is over, and something is different now.** Enough time has passed to show a change.
+
+Avoid disguised strengths ("I care too much about quality"), and avoid anything that suggests poor ethics or ignoring clear warnings. Avoid failing at the central skill of the job, too, unless it was long ago and you can show strong evidence since.
+
+## Structure: less story, more change
+
+Use STAR, but move the weight. Spend little time on what went wrong, and most of it on what you did next.
+
+<Breakdown title="“Tell me about a failure.”" rows={[
+  ["Situation", "I led a move of our customer data to a new database. I estimated three weeks, and it took seven."],
+  ["My part", "I had tested on a clean sample, never on real data. A teammate suggested a trial run with production records, and I said we did not have time. That was my call, and it was wrong."],
+  ["Response", "In week three, when old records started failing, I told my manager the same day and gave a new date with the reasoning behind it. I then grouped the bad records by type so that we could fix whole categories at once."],
+  ["Result", "We finished four weeks late, and another team had to delay a release because of us. I apologised to them directly."],
+  ["What changed", "I now do a trial run with real data before I give any estimate. On the next migration that turned up two problems in the first two days, and we finished on schedule."]
+]} />
+
+The last row is the most important. "I learned to communicate better" is a claim. "On the next migration that turned up two problems in the first two days" is proof.
+
+## Own it without drama
+
+Say "I" for the mistake, plainly and once. Two extremes hurt you:
+
+<Versus
+  weak="The deadline was unrealistic and the requirements kept changing, so honestly there wasn’t much I could have done."
+  strong="The requirements did change, but I didn’t raise the risk when they did. I kept hoping we would catch up. That delay was on me."
+  why="The first hands the blame to others. The second mentions the same circumstances and still finds the part that was under the speaker’s control."
+/>
+
+The other extreme is beating yourself up. Interviewers want somebody who can look at a mistake calmly. Say what happened, say what you changed, and stop.
+
+## Questions about feedback
+
+"What is some critical feedback you have received?" is the same test in a smaller form. A strong answer has four parts:
+
+- **The feedback**, quoted directly and specific enough to sting a little
+- **Your honest first reaction**, which can be "I disagreed at first"
+- **What you did**, as a concrete change in habit
+- **How you know it worked**, ideally from the person who told you
+
+For example: "My lead told me my design documents hid the decision on page four. I thought the background was necessary. I started putting the decision and its cost in the first paragraph, and two months later she used one of mine as the team's template."
+
+## The weakness question
+
+"What is your greatest weakness?" gets the same treatment. Name a real one that will not sink you in this role, and describe the system you use to manage it. "I take on too much, so I keep a visible list and ask my lead what to drop before adding anything" is believable, and it shows that you know yourself.
+
+<Callout type="trap" title="Do not end on the failure">
+Nerves make people stop right after the painful part. Practise the ending until it comes easily: what you changed, and the time it paid off.
+</Callout>
+
+<Quiz items={[
+  { q: "Which is the best failure to talk about?", options: ["“I sometimes care too much about details.”", "“Our cloud provider went down on launch day.”", "“I skipped a trial run and we shipped four weeks late.”"], answer: 2, why: "It is real, it had a cost, and the cause was the speaker’s own decision, which leaves room to show a change." },
+  { q: "What best proves that you learned from a failure?", options: ["Saying how much you regret it", "A later situation where you acted differently and it worked", "Explaining what the team should have done"], answer: 1, why: "A lesson is only visible in later behaviour. One concrete example does more than any statement about growth." }
+]} />

@@ -1,0 +1,73 @@
+Vector search finds passages that mean the same thing. Keyword search finds passages that contain the same words. Each covers the other's blind spot, so running both and merging the results is one of the most dependable upgrades to a basic RAG system.
+
+## What keyword search adds
+
+The standard keyword algorithm is **BM25**. It scores a passage higher when it contains the query's words, gives extra weight to rare words, and adjusts for passage length. It knows nothing about meaning, and that is its strength: a search for `E-4021` returns passages containing exactly that.
+
+| Query | Vector search | Keyword search |
+| --- | --- | --- |
+| "I can't get into my account" | Finds the password reset guide | Misses it, no shared words |
+| "error E-4021" | Returns various error pages | Finds the exact page |
+| "Priya's onboarding checklist" | Finds onboarding pages in general | Finds the one naming Priya |
+
+## Merging two lists
+
+<Clip name="rrf" seconds={19} title="How RRF merges a keyword list and a vector list">
+
+You cannot add the scores together. BM25 might give 14.2 where cosine gives 0.81, and the two scales have nothing in common. **Reciprocal Rank Fusion** (RRF) avoids the problem by ignoring scores and using only positions.
+
+Each position earns `1 / (k + rank)` points, so a passage ranked well in both lists rises to the top. The constant `k` stops a single first place from dominating, and 60 is the value used in the original paper. RRF needs no tuning, which makes it a good default.
+
+</Clip>
+
+```python
+def rrf(result_lists, k=60):
+    scores = {}
+    for results in result_lists:
+        for rank, doc_id in enumerate(results, start=1):
+            scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank)
+    return sorted(scores, key=scores.get, reverse=True)
+```
+
+## Reranking the shortlist
+
+<Clip name="cross-encoder" seconds={20} title="Why a cross-encoder picks the final answer">
+
+The first search has to be fast, so it compares vectors that were computed separately. The query and the passage never actually meet. A **reranker**, usually a cross-encoder, reads the two together and scores how well the passage answers the question.
+
+That is far more accurate and far too slow to run over a whole index. So use both in sequence.
+
+</Clip>
+
+<Flow
+  caption="Cast a wide net cheaply, then spend effort on a short list."
+  lanes={[{ name: "Two-stage retrieval", steps: [["Search", "Top 50 by vector and by keyword"], ["Fuse", "Merge with RRF"], ["Rerank", "Score each with the query"], ["Keep", "Best 5 go in the prompt"]] }]}
+/>
+
+In the contextual retrieval tests from the chunking lesson, adding a reranker took failed retrievals from 2.9% down to 1.9%.
+
+<Callout type="note" title="Bi-encoder, cross-encoder, late interaction">
+A **bi-encoder** embeds query and passage separately, so passages can be prepared in advance. A **cross-encoder** reads both at once and is more accurate, but nothing can be prepared. **Late interaction** models such as ColBERT sit in between: they store one vector per token and compare them at query time, trading storage for accuracy.
+</Callout>
+
+## Is it worth the delay?
+
+Reranking adds a model call to every question. It earns its place when the right passage is usually in your top 50 but often not in your top 5. If it is missing from the top 50 altogether, a reranker cannot help, because it only reorders what it is given. Go back to chunking or query rewriting instead.
+
+Measure both numbers before you decide. The evaluation lesson shows how.
+
+## Interactive Lab
+
+Run both searches on the same help centre and merge the results yourself.
+
+<LabLink slug="hybrid-search" />
+
+<Quiz items={[
+  { q: "Why does RRF use ranks instead of the original scores?", options: ["Ranks take less memory", "Scores from different search methods are on scales that cannot be compared", "Scores are not available from BM25"], answer: 1, why: "A BM25 score and a cosine similarity have different ranges and meanings. Position in a list is something both methods share." },
+  { q: "The correct passage is missing from your top 50 results. Will adding a reranker help?", options: ["Yes, it will find the passage", "Only if you use a larger reranker", "No, it can only reorder what was retrieved"], answer: 2, why: "Rerankers improve the order of the shortlist. If the passage never made the list, fix the first stage." }
+]} />
+
+## Further reading
+
+- [Reciprocal Rank Fusion outperforms Condorcet and individual rank learning methods](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf)
+- [ColBERT: Efficient and Effective Passage Search](https://arxiv.org/abs/2004.12832)

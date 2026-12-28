@@ -1,0 +1,55 @@
+A model remembers nothing between calls. Everything it appears to remember is text that your code put back into the prompt. So "agent memory" is really one question: **out of everything that has happened, what should be in the context right now?**
+
+## Two kinds
+
+**Short-term memory** is the current conversation: messages, tool calls and results. It lives in the context window, and disappears when the session ends.
+
+**Long-term memory** is anything saved outside and loaded later: a file, a database row, a vector index. It survives between sessions, but only helps if the right piece is found at the right moment.
+
+## The window is a budget
+
+Large context windows make it tempting to keep everything. Three things push back:
+
+- **Cost.** The full context is sent on every step.
+- **Speed.** Longer inputs take longer to process.
+- **Focus.** Quality can drop well before the window is full, as important details compete with old, irrelevant ones.
+
+In long agent runs, tool results usually take up the most space. A file read at step 3 is often useless by step 30, and you are still paying for it.
+
+## Keeping a long run under control
+
+| Technique | What it does | Watch out for |
+| --- | --- | --- |
+| Clear old tool results | Replace them with "[result removed]" | The agent may need to fetch them again |
+| Compaction | Summarise the history and continue from the summary | Small details get lost |
+| Notes file | The agent writes down facts and reads them later | Needs instructions on what to record |
+| Sub-agents | A separate context does the digging and returns a short summary | Extra cost, some loss of detail |
+
+Start with clearing old tool results. It is simple, frees the most space, and what you remove can usually be fetched again.
+
+When you compact, tell the model what must survive: the goal, decisions made and the reasons for them, unresolved problems, exact names and ids, and what to do next. A generic "summarise this conversation" tends to lose precisely the details that matter.
+
+## What belongs in long-term memory
+
+Three types are useful to tell apart:
+
+- **Facts:** "The customer is on the Enterprise plan." "Prefers email to phone."
+- **Events:** "On 3 June we tried upgrading the library, and it broke the PDF export."
+- **Procedures:** "To deploy this project, run the migration first."
+
+Procedures are often the most valuable and the least used. A short file of project conventions, loaded at the start of each session, beats a complicated memory system in many cases.
+
+<Callout type="trap" title="Memory can be wrong, old or planted">
+Facts change, so store dates and prefer newer entries. A memory taken from an untrusted document may contain instructions planted by an attacker, and it will then influence **every** later session. Limit what can write to memory, keep each user’s data separate, and let people see and delete what is stored.
+</Callout>
+
+## Loading at the right moment
+
+You can load memory up front, or give the agent a tool to look things up. Load the few things that nearly every session needs, such as user preferences and project rules. Leave everything else behind a search tool. That keeps the starting context small, and lets the agent fetch details when they become relevant.
+
+If you have done the RAG topic, this will look familiar. Long-term memory **is** retrieval, with all the same problems: finding the right piece, handling outdated entries, and deciding how much to include.
+
+<Quiz items={[
+  { q: "An agent slows down and loses focus around step 40. What should you try first?", options: ["Clear old tool results from the context", "Move to a model with a bigger window", "Add a vector database"], answer: 0, why: "Old tool results are usually the largest and least useful part of a long run. A bigger window delays the problem and costs more." },
+  { q: "Why is untrusted text saved to long-term memory especially risky?", options: ["It takes up storage", "It can influence every future session", "It cannot be summarised"], answer: 1, why: "A malicious instruction in one conversation ends with it. In memory, it is loaded again and again." }
+]} />

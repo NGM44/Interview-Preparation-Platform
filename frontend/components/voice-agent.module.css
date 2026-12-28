@@ -1,0 +1,117 @@
+.call {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 3.5rem); /* below the site header */
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 20px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.transcript {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 32px 0;
+}
+
+.transcript > :first-child {
+  margin-top: auto;
+}
+
+.transcript p {
+  max-width: 85%;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  align-self: flex-end;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--raised);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 0 32px;
+}
+
+.error {
+  margin-bottom: 20px;
+  color: var(--hard);
+  text-align: center;
+}
+
+.status {
+  margin-top: 24px;
+}
+
+.note {
+  color: var(--faint);
+  font-size: 14px;
+  text-align: center;
+}
+
+.orb {
+  width: 112px;
+  height: 112px;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: #3a4252;
+  transition:
+    background 0.3s,
+    box-shadow 0.3s;
+}
+
+.orb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+.orb.connecting,
+.orb.thinking {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.orb.listening {
+  background: #3fb68b;
+  box-shadow: 0 0 0 10px #3fb68b26;
+}
+
+.orb.thinking {
+  background: #d9a441;
+}
+
+.orb.speaking {
+  background: #5b8def;
+  animation: speak 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes speak {
+  from {
+    box-shadow: 0 0 0 6px #5b8def33;
+  }
+  to {
+    box-shadow: 0 0 0 20px #5b8def1f;
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.045 --> 00:00:02.100
+Hybrid search runs two searches at once.
+
+00:00:02.200 --> 00:00:04.225
+Keyword search matches your exact words.
+
+00:00:04.385 --> 00:00:06.190
+Vector search matches your meaning.
+
+00:00:06.370 --> 00:00:07.865
+But their scores don’t mix.
+
+00:00:08.125 --> 00:00:11.500
+Reciprocal rank fusion, or RRF, ignores the scores.
+
+00:00:11.600 --> 00:00:14.765
+It only looks at places: first, second, third.
+
+00:00:14.885 --> 00:00:18.425
+Each place earns points, so pages on both lists rise to the top.

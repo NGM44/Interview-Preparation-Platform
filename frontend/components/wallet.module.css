@@ -1,0 +1,55 @@
+/* A coin pops out of the answer and flies to the wallet. Moving across and up at different speeds bends its path. */
+.coin {
+  position: fixed;
+  z-index: 1;
+  margin: -20px;
+  pointer-events: none;
+  animation: across 1.2s var(--delay) both;
+}
+
+.arc {
+  display: block;
+  animation: up 1.2s var(--delay) both;
+}
+
+@keyframes across {
+  0% {
+    transform: translateX(0);
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: translateX(var(--burst-x));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.6);
+  }
+  100% {
+    transform: translateX(var(--to-x));
+  }
+}
+
+@keyframes up {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.3);
+    animation-timing-function: ease-out;
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(var(--burst-y)) scale(1.25);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(var(--to-y)) scale(0.7) rotateY(720deg);
+  }
+}
+
+.landed {
+  animation: landed 0.25s ease-out;
+}
+
+@keyframes landed {
+  40% {
+    color: var(--gold);
+    transform: scale(1.35);
+  }
+}

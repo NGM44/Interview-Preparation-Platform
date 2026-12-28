@@ -1,0 +1,65 @@
+A multi-agent system splits work between several agents, each with its own context, instructions and tools. It can solve problems that one agent cannot. It also multiplies cost and creates a new kind of bug: agents misunderstanding each other.
+
+## The usual shape
+
+<Flow
+  caption="The lead sees short summaries and never the raw material. That is the point."
+  lanes={[{ name: "Lead and sub-agents", steps: [["Lead agent", "Splits the task and writes briefs"], ["Sub-agents", "Work in parallel, separate contexts"], ["Lead agent", "Combines findings, fills gaps"]] }]}
+/>
+
+A **lead agent** divides the task and delegates it. **Sub-agents** work alone and report back. This is easier to reason about than agents chatting freely as equals, because there is one place where decisions are made.
+
+A second common form is the **handoff**: one agent passes the whole conversation to another, such as a general support agent transferring to a billing specialist. Only one agent is active at a time.
+
+## Why it can help
+
+- **Separate contexts.** A sub-agent can read 50 pages and return five lines. The lead stays focused.
+- **Parallel work.** Five searches at once finish sooner than five in a row.
+- **Specialisation.** Each agent has fewer tools and clearer instructions.
+- **Isolation.** An agent that reads untrusted web pages can be denied access to anything sensitive.
+
+## What it costs
+
+Anthropic reported that in its own data, agents used about 4 times as many tokens as chat, and multi-agent systems about 15 times as many. In the same write-up, a multi-agent research system beat a single agent by 90.2% on an internal research evaluation. Both facts matter. It can be much better, and it has to be worth the price.
+
+## When to split
+
+| Good fit | Poor fit |
+| --- | --- |
+| Broad research across many sources | Tightly connected steps |
+| Independent pieces, such as checking 30 suppliers | Several agents editing the same file |
+| Mostly **reading** | Mostly **writing** |
+
+The last row is a handy rule. Reading in parallel is safe, because findings can be merged. Writing in parallel means that agents make conflicting decisions without knowing it. Ask two agents to build two halves of a page, and you may get two different designs.
+
+## Write better briefs
+
+A sub-agent knows only what the lead tells it. Most failures come from vague delegation.
+
+<Versus
+  weak="Research the competitor’s pricing."
+  strong="Find current list prices for ACME’s three business plans. Use their official site only. Return a table with plan, monthly price, user limit and source URL. If a price is not public, write 'not listed'. Another agent is covering discounts."
+  why="A good brief has a goal, sources, an output format, a rule for missing data and a boundary with the other agents."
+/>
+
+<Callout type="note" title="Try one agent first">
+Many problems that look like they need several agents are really one agent with unclear tools or a crowded context. Fix those first. Split when you can name the reason: context size, parallel speed, or isolation.
+</Callout>
+
+## Failure modes to plan for
+
+- **Duplicated work:** two agents research the same thing, because their briefs overlapped.
+- **Lost detail:** a summary drops the one fact that mattered. Have sub-agents save full findings to a file and return a link with their summary.
+- **Runaway delegation:** agents creating more agents. Limit depth and number in code, not in the prompt.
+- **Errors that spread:** a wrong finding becomes everyone’s assumption. Ask for sources, and let the lead check the important claims.
+
+Debugging needs tracing from day one. Give the whole run one id, and record every brief, tool call and result under it. Without that, "the final report was wrong" is almost impossible to investigate.
+
+<Quiz items={[
+  { q: "Which task gains the most from several agents working in parallel?", options: ["Refactoring one complicated function", "Checking 40 vendors for the same certification", "Writing a short email"], answer: 1, why: "The 40 checks are independent and mostly reading. The others are small or tightly connected, so splitting them only adds coordination." },
+  { q: "Why are parallel agents that write riskier than parallel agents that read?", options: ["They make conflicting decisions that are hard to merge", "Writing uses more tokens", "Models are not able to write in parallel"], answer: 0, why: "Findings can be combined. Two incompatible designs or edits cannot, and neither agent knew about the other’s choice." }
+]} />
+
+## Further reading
+
+- [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system), the source of the figures above

@@ -1,0 +1,69 @@
+People do not write good search queries. They write "what about the other one?" or pack three questions into a single sentence. Query rewriting uses a model to turn what the user typed into something your index can answer.
+
+## Follow-up questions
+
+This is the one almost every chat product needs. Take this exchange:
+
+<Breakdown title="A follow-up that cannot be searched as written" rows={[
+  ["User", "Does the Pro plan include single sign-on?"],
+  ["Assistant", "Yes, SSO is included in Pro and Enterprise."],
+  ["User", "How much is it?"],
+  ["Rewritten", "How much does the Pro plan cost?"]
+]} />
+
+Searching for "How much is it?" returns noise. Before retrieval, ask a small, fast model to rewrite the last message as a standalone question using the conversation so far. Tell it to return the message unchanged when it is already clear, otherwise it will "improve" queries that were fine.
+
+## Questions with several parts
+
+"Compare the refund policy for Pro and Enterprise, and tell me which one started first" needs at least three facts, probably from three places. A single search returns whichever part dominates.
+
+**Decomposition** splits it into separate questions, retrieves for each, and combines the results. When a later question depends on an earlier answer, run them in order. At that point you are close to building an agent, which the Agents topic covers.
+
+## When the wording does not match
+
+Two techniques help when questions and documents use different language.
+
+**Multi-query** generates a few rephrasings, searches with each, and merges the lists with RRF. It is simple, and it improves the odds that at least one phrasing lands.
+
+**HyDE**, short for Hypothetical Document Embeddings, asks a model to write a made-up answer, then searches using that answer instead of the question. It sounds odd, but a fake answer resembles a real answer more closely than a question does. The details can be wrong, because the text is only used for searching and never shown to the user.
+
+<Callout type="trap" title="HyDE can lead you astray">
+If the model knows nothing about your subject, its made-up answer may point at the wrong area entirely. It tends to work for general topics and to struggle with internal product names. Test it before trusting it.
+</Callout>
+
+## Filters hidden in the question
+
+"Security incidents from last March in the EU" contains a topic and two filters. Embeddings are poor with dates and regions, but metadata filters are exact. Have a model extract them into structured form:
+
+```json
+{
+  "query": "security incidents",
+  "filters": { "region": "EU", "month": "2026-03" }
+}
+```
+
+Validate the output against the fields you actually have. A filter on a field or value that does not exist returns nothing at all.
+
+## Routing
+
+Not every message needs retrieval. "Thanks!" does not. "How many orders shipped yesterday?" needs a database. A small classifying step at the start sends each message to the right place, and avoids stuffing irrelevant passages into simple replies.
+
+## Pick by symptom
+
+| What you see | Try |
+| --- | --- |
+| Follow-ups return nonsense | Standalone rewrite |
+| Only half of the question gets answered | Decomposition |
+| Good documents exist, but wording differs | Multi-query or HyDE |
+| Right topic, wrong date or region | Filter extraction |
+
+Each technique adds a model call before the search even starts, so users wait longer. Add the one that matches a failure you have seen, not all four.
+
+<Quiz items={[
+  { q: "In a chat, the user asks “And for students?” What should happen before retrieval?", options: ["Search for the message exactly as typed", "Rewrite it as a standalone question using the conversation", "Raise top_k"], answer: 1, why: "The message only makes sense with its history. The search index has no access to that history, so the query must carry it." },
+  { q: "Why can HyDE search with an answer that is factually wrong?", options: ["The user will correct it", "The model fixes it afterwards", "It is only used to find similar real passages"], answer: 2, why: "The made-up text is a search key. The final answer is written from the real passages it leads to." }
+]} />
+
+## Further reading
+
+- [Precise Zero-Shot Dense Retrieval without Relevance Labels](https://arxiv.org/abs/2212.10496), the HyDE paper

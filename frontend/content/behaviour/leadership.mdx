@@ -1,0 +1,57 @@
+"Tell me about a time you led without authority" is common for senior roles, where most of what you need depends on people who do not report to you. You do not need a title to answer it. You need a story in which other people changed what they were doing, and your actions are the reason.
+
+## What counts as leadership
+
+It is broader than running a team. Any of these can work:
+
+- Spotting a problem across teams and getting it fixed
+- Bringing people with different goals to one decision
+- Raising the standard of how a group works
+- Taking charge calmly during an incident
+- Making somebody else more effective
+
+What does **not** count is doing all the work yourself. "I stayed late and rewrote it" shows dedication, not leadership.
+
+## How influence works
+
+When you cannot instruct people, you have a few honest tools. Strong stories show at least two of them:
+
+| Tool | What it looks like |
+| --- | --- |
+| Understanding their goals | "Their team was measured on uptime, so I framed it that way" |
+| Evidence | "I pulled three months of incidents and grouped them by cause" |
+| Lowering the cost | "I wrote the migration script so each team needed ten minutes" |
+| Starting small | "One team tried it for two weeks, and their results convinced the rest" |
+| Sharing credit | "The payments team presented it, since they had done the hard part" |
+
+## A full example
+
+<Breakdown title="“Tell me about leading something without formal authority.”" rows={[
+  ["Situation", "Four teams each had their own way of handling API errors. Customers got confusing messages, and support spent about ten hours a week translating them."],
+  ["Task", "I was a senior engineer on one of the four. Nobody had asked for this, and none of the other teams answered to me."],
+  ["Action", "I collected 60 support tickets and grouped them, so the discussion began from facts. Then I spoke to each team’s lead alone and asked what would make them say no. Two were worried about effort. So I wrote a small shared library, moved my own team first, and published how long it took: a day and a half. One lead still disagreed with the format. Their reason was good, and I changed it."],
+  ["Result", "All four teams had moved within two months. Support’s translation work fell from ten hours a week to under two. The format is now part of our service template, so new teams get it without me."]
+]} />
+
+Three details do the heavy lifting: asking people for their objections **before** the group meeting, going **first** with their own team, and **changing the plan** after good criticism. The final line matters as well, because work that carries on without you is a mark of senior impact.
+
+<Callout type="note" title="Scope is what separates levels">
+Interviewers for senior roles are listening for size: how many teams, how long, how unclear was the problem at the start? If your story involves two people and a week, look for a larger one, or be ready to explain why it mattered beyond that.
+</Callout>
+
+## Related questions
+
+**"A time you made a decision with incomplete information."** Explain what you knew, what you did not, and how costly it would be to be wrong. Then show how you kept the decision reversible: a flag, a small rollout, a review date.
+
+**"A time you had to deliver difficult feedback."** You did it privately and soon after the event, about a specific behaviour and its effect. Then say what happened to that person afterwards. The story should be about their progress, not your courage.
+
+**"A time you pushed back on a request."** You found out what the person really needed, and offered a different way to get it. A flat "no" is not influence.
+
+## Be honest about your share
+
+The danger in leadership stories is overclaiming. If the interviewer asks "What did the others do?" and you hesitate, the whole answer loses value. Know who did what, and say it freely. Giving credit accurately makes the part you claim easier to believe.
+
+<Quiz items={[
+  { q: "Which story best shows leading without authority?", options: ["You worked three weekends to finish a late project alone", "You got three teams to adopt one release process by piloting it with yours", "Your manager asked you to assign tasks while they were away"], answer: 1, why: "Other people changed what they did because of your approach, and nobody was required to follow you." },
+  { q: "Why speak with each team lead individually before the group meeting?", options: ["You hear the real objections early and can adjust the plan", "It makes the meeting unnecessary", "It stops them from disagreeing in public"], answer: 0, why: "People share concerns more openly one to one. You can then improve the proposal, so that the meeting confirms a decision instead of starting a fight." }
+]} />

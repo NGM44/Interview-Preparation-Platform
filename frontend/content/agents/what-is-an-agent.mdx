@@ -1,0 +1,54 @@
+An agent is a language model that uses tools in a loop to reach a goal, deciding its own next step each time. The important word is **deciding**. If your code decides what happens next, you have a workflow. If the model decides, you have an agent.
+
+## Three levels of control
+
+<Flow
+  caption="Each step hands more control to the model. Flexibility goes up, predictability goes down."
+  lanes={[{ name: "From fixed to flexible", steps: [["Single call", "One prompt, one answer"], ["Workflow", "Several calls, in an order you wrote"], ["Agent", "The model picks each step until done"]] }]}
+/>
+
+Take one task, handling a refund request, at each level:
+
+- **Single call.** The model drafts a reply. A person does the rest.
+- **Workflow.** Your code always looks up the order, asks the model whether the policy allows a refund, then drafts a reply. Same steps, every time.
+- **Agent.** The model gets tools to look up orders, read the policy, check delivery status and issue refunds. For one customer it takes two steps. For another it finds that the parcel was split in two and investigates both halves.
+
+## What an agent is made of
+
+- **A model** that can decide which tool to call
+- **Tools**, which are functions it can use to read information or change something
+- **Instructions** describing the goal, the limits and what "done" means
+- **A loop** that runs the tools and feeds the results back
+- **Limits** such as a maximum number of steps, a budget and approval points
+
+Memory and planning are useful extras. They are not required, and many good agents have neither.
+
+## When an agent is worth it
+
+Agents are slower, cost more and are harder to test than workflows. Errors also add up. If each step succeeds 95% of the time, ten steps in a row all succeed only about 60% of the time, because 0.95 to the power of 10 is roughly 0.6.
+
+Use an agent when **all** of these hold:
+
+1. You cannot list the steps in advance, because they depend on what is found along the way.
+2. The value of the task justifies the extra cost and time.
+3. Mistakes can be detected and undone, or a person approves the risky steps.
+4. The model is already good at the individual steps.
+
+Coding is a good fit: the path is unpredictable, tests reveal mistakes, and version control undoes them. Fully automatic payments are a poor fit, because errors are expensive and hard to reverse.
+
+<Callout type="trap" title="Do not start with an agent">
+If you can draw the task as a flowchart, build the flowchart. It will be cheaper, faster and easier to fix. Move to an agent only when you keep adding branches for cases you did not foresee.
+</Callout>
+
+## “Agentic” is a scale
+
+The industry uses the word loosely, and arguing over definitions is not very useful. In a design discussion or an interview, two questions cut through it: *who decides the next step?* and *what happens when it decides wrongly?*
+
+<Quiz items={[
+  { q: "A system always extracts data from an invoice, validates it, then writes a summary, using three model calls. What is it?", options: ["An agent, because it uses several calls", "A workflow, because the steps are fixed in code", "A multi-agent system"], answer: 1, why: "The number of calls does not matter. The order is written in code, so the model never chooses what happens next." },
+  { q: "Each step of an agent works 95% of the time. About how often do ten steps in a row all succeed?", options: ["95%", "85%", "60%"], answer: 2, why: "0.95 multiplied by itself ten times is about 0.6. This is why shorter paths, checks and recovery matter so much." }
+]} />
+
+## Further reading
+
+- [Building effective agents](https://www.anthropic.com/research/building-effective-agents), which draws the workflow and agent distinction used here

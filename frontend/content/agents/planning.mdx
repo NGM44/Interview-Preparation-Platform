@@ -1,0 +1,77 @@
+Planning is how an agent decides what to do over several steps. Reflection is how it notices that something went wrong. Both improve results on hard tasks, and both cost extra calls, so the useful question is which tasks need them.
+
+## ReAct: think, act, look
+
+ReAct, short for "reasoning and acting", alternates a short piece of reasoning with an action, then reads the result before thinking again.
+
+<Breakdown title="A ReAct trace: “Did our signup rate drop after the March release?”" rows={[
+  ["Thought", "I need the release date first."],
+  ["Action", "get_releases(month=\"2026-03\")"],
+  ["Observation", "v4.2 released on 12 March"],
+  ["Thought", "Compare the two weeks before with the two weeks after."],
+  ["Action", "query_signups(from=\"2026-02-26\", to=\"2026-03-26\")"],
+  ["Observation", "Before: 4.1%. After: 3.2%. Mobile fell the most"],
+  ["Thought", "Mobile stands out. I should check it before blaming the release."]
+]} />
+
+The strength is adaptability: each step uses what was just learned. The weakness is that it only looks one step ahead, so on long tasks it can wander or forget the original goal. Most agents built on tool calling follow this pattern, whether or not they use the name.
+
+## Plan, then execute
+
+Here the model writes a full plan first, then carries it out one step at a time, possibly with a cheaper model doing the steps.
+
+| | ReAct | Plan, then execute |
+| --- | --- | --- |
+| Decides | One step at a time | Everything at the start |
+| Good at | Exploring, unclear problems | Long tasks with a known shape |
+| Fails by | Drifting off course | Following a plan that no longer fits |
+| Approval | Hard to preview | A person can review the plan first |
+
+In practice, a mix works best: write a plan, act, and **update the plan when something surprising happens**. The approval point is a real advantage. Reading a ten-line plan takes a person seconds, while reviewing the results of ten actions takes much longer.
+
+## Keep the plan visible
+
+On long tasks, early instructions get buried under tool results. A simple remedy is to have the agent keep a checklist and rewrite it as it goes:
+
+```text
+Goal: migrate the billing page to the new API
+[x] Find every use of the old client (7 files)
+[x] Replace calls in invoices.ts, plans.ts
+[ ] Replace calls in the remaining 5 files   <- now
+[ ] Run tests
+[ ] Remove the old client
+```
+
+This puts the goal back at the end of the context, where the model pays the most attention, and lets a person see progress at a glance.
+
+## Reflection needs evidence
+
+Asking "Are you sure?" is weak reflection. The model has no new information, so it may defend a wrong answer or abandon a correct one. Reflection works when it is tied to something **outside the model**:
+
+- Tests that pass or fail
+- A type checker, linter or schema validator
+- A page that does or does not render
+- A second search that confirms or contradicts the first
+
+The Reflexion paper took this further: after a failed attempt, the agent writes a short note on what went wrong and reads it before trying again. The note is only as good as the signal behind it.
+
+<Callout type="trap" title="Models may already do some of this">
+Many current models can reason internally before they answer. Long instructions to "think step by step" may add cost without adding quality. Test with and without them, and spend your effort on giving the agent ways to check its work.
+</Callout>
+
+## A sensible order
+
+1. Start with a plain loop and good tools.
+2. Add a **check** the agent can run on its own work. This usually brings the biggest gain.
+3. Add a visible plan if long tasks drift.
+4. Add a separate planner only if the first three are not enough.
+
+<Quiz items={[
+  { q: "Which kind of reflection is most likely to fix a wrong answer?", options: ["Asking the model whether it is sure", "Running the tests and returning the failures", "Asking the model to rate its confidence"], answer: 1, why: "Test failures are new information from outside the model. The other two ask it to judge itself with nothing new to go on." },
+  { q: "What is a practical advantage of planning before acting?", options: ["It always uses fewer tokens", "It removes the need for tools", "A person can review the plan before anything happens"], answer: 2, why: "A short plan is quick to approve or correct, and it is far cheaper to fix a plan than to undo ten actions." }
+]} />
+
+## Further reading
+
+- [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)
+- [Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366)
